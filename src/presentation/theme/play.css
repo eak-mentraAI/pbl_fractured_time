@@ -796,232 +796,328 @@
 }
 
 /* ---------- phones in landscape (short screens) ----------
-   The HUD stays a row in the top-right corner at 56 px buttons. Everything that sits at the top
-   (date banner, toasts) keeps to the left of it, and the science panel starts below it. */
+   Smaller type and 44 px targets (base.css). The HUD is a row in the top-right corner; the date
+   banner and toasts keep to the left of it, and the science panel and QTE start below it. Boxes at
+   the bottom stay short so most of the painting shows. */
 @media (max-height: 500px) {
   .hud {
-    top: 0.4rem;
-    right: 0.6rem;
-    gap: 0.4rem;
+    top: 0.35rem;
+    right: 0.5rem;
+    gap: 0.3rem;
   }
   .hud-btn {
     width: var(--touch);
     height: var(--touch);
-    font-size: 1.3rem;
+    font-size: calc(16px * var(--ts));
+    border-width: 1.5px;
+    box-shadow: 0 1px 4px rgba(43, 29, 14, 0.3);
   }
   .hud-btn.compass {
     width: calc(var(--touch) + 8px);
     height: calc(var(--touch) + 8px);
   }
   .journal-stamp {
-    bottom: -0.4rem;
-    left: -0.5rem;
+    bottom: -0.35rem;
+    left: -0.45rem;
+    font-size: calc(15px * var(--ts));
+    border-width: 1.5px;
   }
 
   .toasts {
-    top: 0.5rem;
+    top: 0.4rem;
     left: 0.6rem;
-    right: calc(var(--hud-w) + 0.6rem);
+    right: calc(var(--hud-w) + 0.4rem);
     transform: none;
+    gap: 0.3rem;
   }
   .toast {
     max-width: 100%;
-    padding: 0.3rem 0.9rem;
-    border-radius: 1.2rem;
+    padding: 0.25rem 0.8rem;
+    border-radius: 1rem;
+    line-height: 1.3;
   }
   .date-banner {
-    top: 0.5rem;
+    top: 0.4rem;
     left: 0.6rem;
-    max-width: calc(100% - var(--hud-w) - 1.4rem);
-    padding: 0.35rem 1.2rem 0.35rem 0.8rem;
-    font-size: max(calc(20px * var(--ts)), calc(1.4rem * var(--ts)));
+    max-width: calc(100% - var(--hud-w) - 1.2rem);
+    padding: 0.2rem 1rem 0.2rem 0.6rem;
+    border-left-width: 4px;
+    font-size: calc(19px * var(--ts));
   }
 
-  /* dialogue: smaller portrait, buttons stacked on the right, ▶ in the corner */
+  /* dialogue: a short box, a small polaroid portrait, 🔊 and ⏩ side by side, ▶ in the corner */
   .dialogue-wrap {
-    padding: 0 0.6rem 0.5rem;
+    padding: 0 0.6rem 0.45rem;
   }
   .dialogue {
-    min-height: 0;
-    gap: 0.7rem;
-    padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+    width: min(52rem, 100%);
+    /* Room for 🔊 ⏩ at the top right and ▶ under them. */
+    min-height: calc(var(--touch) + 1.85rem);
+    gap: 0.6rem;
+    padding: 0.4rem 0.5rem 0.45rem 0.8rem;
+    border-width: 1.5px;
   }
   .dialogue.with-portrait {
-    padding-left: 7.6rem;
+    padding-left: 6.1rem;
   }
   .portrait-card {
-    left: 0.6rem;
-    bottom: 0.5rem;
-    width: 6.4rem;
-    height: 6.4rem;
-    padding: 0.25rem;
+    left: 0.5rem;
+    bottom: 0.45rem;
+    width: 5rem;
+    height: 5rem;
+    padding: 0.2rem;
+    border-width: 1.5px;
   }
   .speaker {
-    font-size: calc(1.4rem * var(--ts));
+    font-size: calc(19px * var(--ts));
     margin-bottom: 0;
   }
   .line-text {
-    line-height: 1.35;
+    line-height: 1.4;
   }
   .dialogue-controls {
-    justify-content: flex-start;
-    gap: 0.4rem;
-    padding-bottom: 1.5rem;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.3rem;
+    align-self: flex-start;
+  }
+  .ff-btn {
+    font-size: calc(16px * var(--ts));
+    border-width: 1.5px;
   }
   .advance-hint {
     position: absolute;
-    right: 0.6rem;
-    bottom: 0.2rem;
+    right: 0.5rem;
+    bottom: 0.15rem;
     line-height: 1;
+    font-size: var(--fs-small);
   }
 
-  /* cards and notices scroll inside the screen */
+  /* cards and notices: compact, centred, they scroll inside the screen */
   .card-wrap {
-    padding: 0.5rem;
+    padding: 0.5rem 0.75rem;
   }
   .story-card {
-    width: min(48rem, 100%);
+    width: min(36rem, 100%);
     max-height: 100%;
-    gap: 0.4rem;
+    gap: 0.3rem;
   }
   .card-title {
-    font-size: calc(2.2rem * var(--ts));
+    font-size: calc(28px * var(--ts));
+  }
+  .card-date {
+    font-size: var(--fs-small);
+  }
+  .card-controls {
+    margin-top: 0.2rem;
+    gap: 0.4rem;
   }
   .notice {
-    width: min(44rem, 100%);
+    width: min(34rem, 100%);
     max-height: 100%;
     overflow-y: auto;
-    padding: 0.7rem 0.9rem;
+    padding: 0.55rem 0.8rem;
   }
 
   /* choices: prompt, timer and a two-column grid along the bottom */
   .choice-wrap {
-    padding: 0 0.6rem 0.5rem;
-    gap: 0.4rem;
+    padding: 0 0.6rem 0.45rem;
+    gap: 0.35rem;
     max-height: calc(100% - var(--hud-h));
   }
+  .choice-prompt,
+  .timer-bar,
+  .choice-grid {
+    width: min(52rem, 100%);
+  }
   .choice-prompt {
-    padding: 0.3rem 0.5rem 0.3rem 0.9rem;
+    padding: 0.2rem 0.35rem 0.2rem 0.8rem;
+    min-height: calc(var(--touch) + 0.4rem);
     flex-shrink: 0;
+    gap: 0.6rem;
   }
   .choice-prompt .question {
     font-size: var(--fs-body);
   }
   .timer-bar {
-    height: 0.6rem;
+    height: 0.45rem;
     flex-shrink: 0;
   }
   .choice-grid {
-    gap: 0.4rem;
+    gap: 0.35rem;
     min-height: 0;
     overflow-y: auto;
   }
   .choice-card {
     min-height: var(--touch);
-    padding: 0.35rem 0.8rem;
+    padding: 0.3rem 0.7rem;
+    gap: 0.5rem;
+    border-width: 1.5px;
+    line-height: 1.25;
+    box-shadow: 0 1px 4px rgba(43, 29, 14, 0.25);
   }
   .emblem-badge {
-    width: 2.4rem;
-    height: 2.4rem;
+    width: 2rem;
+    height: 2rem;
   }
 
-  /* science: below the HUD, picture narrower, the whole panel scrolls */
+  /* science: below the HUD, a narrow picture, the whole panel scrolls */
   .cue-wrap {
     padding-top: var(--hud-h);
   }
   .science-cue {
-    width: 9rem;
-    height: 9rem;
+    width: 7.5rem;
+    height: 7.5rem;
+    padding: 0.7rem;
+  }
+  .cue-label {
+    font-size: calc(18px * var(--ts));
   }
   .science-wrap {
-    padding: var(--hud-h) 0.6rem 0.5rem;
+    padding: var(--hud-h) 0.6rem 0.45rem;
   }
   .science {
-    width: 100%;
-    gap: 0.9rem;
+    width: min(54rem, 100%);
+    gap: 0.8rem;
   }
   .science-picture {
-    flex-basis: 26%;
+    flex-basis: 24%;
+    padding: 0.25rem;
   }
   .science-main {
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
   .science-title {
-    font-size: calc(1.6rem * var(--ts));
+    font-size: calc(22px * var(--ts));
   }
   .science .question {
     font-size: var(--fs-body);
   }
+  /* 🔊 after a question or hint sits beside the words, so it does not open a tall gap between two lines. */
+  .science .question,
+  .play-yesno .question,
+  .hints .hint {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .science .question,
+  .hints .hint {
+    justify-content: space-between;
+  }
+  .play-yesno .question {
+    justify-content: center;
+  }
+  .question > .speak-btn.small,
+  .hint > .speak-btn.small {
+    margin: 0;
+  }
   .answers {
-    gap: 0.4rem;
+    gap: 0.35rem;
   }
   .answer-card {
     min-height: var(--touch);
-    padding: 0.25rem 0.5rem 0.25rem 0.8rem;
+    padding: 0.2rem 0.45rem 0.2rem 0.7rem;
+    border-width: 1.5px;
+    line-height: 1.3;
+  }
+  .feedback {
+    padding: 0.2rem 0.6rem;
+    border-left-width: 4px;
+  }
+  .hint {
+    padding: 0.35rem 0.6rem;
   }
   .result {
-    width: min(50rem, 100%);
+    width: min(40rem, 100%);
   }
   .result-head {
-    font-size: calc(1.7rem * var(--ts));
+    font-size: calc(24px * var(--ts));
   }
   .note-card {
-    padding: 0.5rem 0.8rem;
+    padding: 0.4rem 0.7rem;
   }
 
   /* QTE: the touch pad sits at the sides, the action stays in the middle between them */
   .qte {
-    gap: 0.4rem;
+    gap: 0.35rem;
     justify-content: center;
-    padding: var(--hud-h) calc(var(--touch) * 3 + 1.4rem) 0.5rem calc(var(--touch) * 3 + 1.4rem);
+    padding: var(--hud-h) calc(var(--touch) * 3 + 1.4rem) 0.5rem;
   }
   /* The prompt sits above the touch pad, so it may use the full width (centred overflow). */
   .qte-prompt {
     font-size: var(--fs-body);
-    padding: 0.25rem 1rem;
+    padding: 0.2rem 0.9rem;
     text-align: center;
     width: max-content;
     max-width: calc(100vw - var(--safe-l) - var(--safe-r) - 1.2rem);
   }
+  .qte-stage {
+    font-size: var(--fs-small);
+  }
   .qte-countdown {
-    font-size: 5.5rem;
+    font-size: 4.6rem;
   }
   .qte-result {
-    font-size: 2.4rem;
-    padding: 0.2rem 1.2rem;
+    font-size: 2rem;
+    padding: 0.15rem 1rem;
   }
   .qte-center {
-    gap: 0.5rem;
+    gap: 0.45rem;
+    align-self: stretch;
   }
   .qte-seq {
-    gap: 0.4rem;
+    gap: 0.35rem;
   }
-  /* Arrows to copy (not buttons): small enough that four fit between the d-pad and the A button. */
+  /* Arrows to copy (not buttons): small enough that four fit between the d-pad and the round button. */
   .qte-glyph {
-    width: 3rem;
-    height: 3rem;
-    font-size: 2rem;
-    border-radius: 0.6rem;
+    width: 2.7rem;
+    height: 2.7rem;
+    font-size: 1.8rem;
+    border-radius: 0.5rem;
+    border-width: 2px;
+  }
+  .qte-glyph.current {
+    transform: scale(1.08);
   }
   .qte-glyph.huge {
-    width: 5.5rem;
-    height: 5.5rem;
-    font-size: 3.4rem;
+    width: 4.6rem;
+    height: 4.6rem;
+    font-size: 2.9rem;
   }
   .qte-glyph.huge.long {
-    min-width: 5.5rem;
-    padding: 0 0.8rem;
-    font-size: 2rem;
+    min-width: 4.6rem;
+    padding: 0 0.7rem;
+    font-size: 1.7rem;
   }
   .qte-watcher {
     font-size: var(--fs-body);
+    padding: 0.15rem 0.8rem;
   }
   .qte-zone {
     width: 100%;
-    height: 1.8rem;
+    height: 1.5rem;
+  }
+  .qte-zone .marker {
+    top: -0.35rem;
+    bottom: -0.35rem;
+    width: 0.4rem;
+    margin-left: -0.2rem;
   }
   .qte-bars {
     width: 100%;
+    gap: 0.3rem;
+  }
+  .qte-bar-row {
+    gap: 0.4rem;
+  }
+  .bar-icon {
+    font-size: calc(15px * var(--ts));
+  }
+  .progress-bar,
+  .qte-bars .timer-bar {
+    height: 0.55rem;
   }
   .qte-pad {
     left: 0.6rem;
@@ -1034,11 +1130,14 @@
     gap: 0.2rem;
   }
   .qte-key {
-    font-size: 1.6rem;
+    font-size: calc(20px * var(--ts));
+    border-radius: 0.6rem;
+    border-width: 1.5px;
   }
   .key-confirm {
-    width: 5.6rem;
-    height: 5.6rem;
+    width: 4.6rem;
+    height: 4.6rem;
+    border-radius: 999px;
   }
 }
 @media (max-height: 400px) {

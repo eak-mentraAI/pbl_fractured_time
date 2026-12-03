@@ -65,9 +65,15 @@
   gap: 0.4rem;
   flex-wrap: wrap;
 }
+/* The two choices of a toggle stay together, so a long one never wraps away from its partner. */
+.toggle-segs {
+  display: inline-flex;
+  gap: 0.4rem;
+}
 .toggle-label {
   font-weight: 700;
-  min-width: 9rem;
+  /* With the "?" after it, the switches still line up under each other. */
+  min-width: calc(9rem - var(--touch) - 0.4rem);
   font-size: var(--fs-small);
 }
 .endings-count {
@@ -518,45 +524,188 @@
   flex-shrink: 0;
 }
 
-/* ---------- phones in landscape (short screens) ---------- */
+/* ---------- "?" help next to a setting (owner request, 3 Dec 2026) ----------
+   A small circle like the title's "i"; the tap area is a full touch target. It opens a short
+   explanation right under the setting. */
+.help-btn {
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.help-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--paper-2);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  font: 700 calc(20px * var(--ts)) / 1 var(--font-read);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.help-btn.open .help-dot {
+  background: var(--ink);
+  color: var(--paper-2);
+}
+.help-btn:focus-visible {
+  outline: none;
+}
+.help-btn:focus-visible .help-dot {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.setting-name,
+.help-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.help-heading {
+  display: flex;
+}
+.setting-help {
+  margin: 0.1rem 0 0.5rem;
+  padding: 0.4rem 0.8rem;
+  background: #fffaf0;
+  border: 1px solid var(--paper-edge);
+  border-left: 4px solid var(--accent);
+  border-radius: 0.3rem;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--ink);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.setting-help[hidden] {
+  display: none;
+}
+.title-menu .setting-help {
+  margin: 0;
+}
+.hc .help-dot,
+.hc .setting-help {
+  background: #000 !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  box-shadow: none !important;
+}
+.hc .help-btn.open .help-dot {
+  background: #ffd400 !important;
+  color: #000 !important;
+}
+
+/* ---------- phones in landscape (short screens) ----------
+   Smaller type and 44 px targets (base.css). Panels are compact so the painting shows around them. */
 @media (max-height: 500px) {
   .center-screen,
   .center-wrap,
   .modal-backdrop,
   .recap-screen {
-    padding: 0.5rem;
+    padding: 0.5rem 0.75rem;
   }
 
-  /* title: logo, tagline and badges on the left; the menu takes the full height on the right */
+  /* title: logo and tagline top-left, chips bottom-left, a slim menu column on the right */
   .title-screen {
-    grid-template-columns: 1fr minmax(15rem, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: minmax(0, 1fr) auto;
-    padding: 0.6rem 1rem 0.5rem;
-    gap: 0.4rem 1rem;
+    padding: 0.6rem 0.9rem 0.5rem;
+    gap: 0.3rem 1rem;
   }
   .title-logo {
-    padding-top: 0;
+    padding-top: 0.2rem;
     min-height: 0;
   }
   .logo {
-    font-size: min(calc(3.4rem * var(--ts)), 11vh);
-    max-width: none;
+    font-size: min(calc(2.7rem * var(--ts)), 10vh);
+    max-width: 16ch;
   }
   .tagline {
-    margin-top: 0.3rem;
+    margin-top: 0.35rem;
     font-size: var(--fs-body);
+    max-width: 24ch;
+    padding: 0.15rem 0.55rem;
   }
   .title-menu {
     grid-column: 2;
     grid-row: 1 / -1;
-    width: 100%;
-    max-width: 24rem;
-    align-self: stretch;
+    align-self: center;
+    width: min(22rem, 50vw);
+    max-height: 100%;
     min-height: 0;
-    gap: 0.45rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    gap: 0.4rem;
+    padding: 0.55rem 0.6rem;
+  }
+  .title-menu > * {
+    grid-column: 1 / -1;
+  }
+  /* Field Notes and Settings share a line. */
+  .title-menu > .menu-btn.half {
+    grid-column: auto;
+    padding: 0.2rem 0.4rem;
+  }
+  /* Label, "?" and switch on one line; with bigger text the switch moves under its label as a whole. */
+  .toggle-row {
+    flex-wrap: wrap;
+    gap: 0.2rem 0.3rem;
+  }
+  .toggle-row .help-btn {
+    margin-left: -0.3rem;
+  }
+  .help-dot {
+    width: 26px;
+    height: 26px;
+    font-size: calc(16px * var(--ts));
+  }
+  .setting-help {
+    margin: 0 0 0.35rem;
+    padding: 0.3rem 0.6rem;
+    border-left-width: 3px;
   }
   .toggle-label {
     min-width: 0;
+    flex: none;
+  }
+  /* The two choices sit together like one switch. */
+  .toggle-segs {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 0;
+  }
+  .toggle-segs .seg {
+    flex: 1 1 auto;
+    padding: 0.1rem 0.35rem;
+    border-radius: 0;
+    line-height: 1.15;
+  }
+  .toggle-segs .seg + .seg {
+    border-left-width: 0;
+  }
+  .toggle-segs .seg:first-child {
+    border-radius: 0.4rem 0 0 0.4rem;
+  }
+  .toggle-segs .seg:last-child {
+    border-radius: 0 0.4rem 0.4rem 0;
+  }
+  .endings-count {
+    font-size: var(--fs-small);
+    line-height: 1.2;
+  }
+  .title-message {
+    margin-top: 0;
+    font-size: var(--fs-small);
   }
   .title-foot {
     grid-column: 1;
@@ -564,95 +713,254 @@
     flex-wrap: wrap;
     justify-content: flex-start;
     gap: 0.3rem 0.5rem;
+    font-size: var(--fs-small);
   }
   .controller-prompt,
   .offline-badge {
-    padding: 0.1rem 0.7rem;
+    padding: 0.05rem 0.6rem;
+    line-height: 1.35;
+    box-shadow: 0 1px 3px rgba(43, 29, 14, 0.2);
+  }
+  .offline-badge {
+    white-space: nowrap;
+  }
+  button.offline-badge {
+    min-height: var(--touch);
+    white-space: normal;
+  }
+  .info-btn {
+    width: var(--touch);
+    height: var(--touch);
+    min-width: var(--touch);
+    min-height: var(--touch);
+  }
+  .info-dot {
+    width: 26px;
+    height: 26px;
+    font-size: 17px;
+  }
+  .about-modal {
+    width: min(28rem, 100%);
+  }
+  .about-text {
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    margin: 0.2rem 0 0.4rem;
   }
 
-  /* mode */
+  /* New Journey: heading, the two ways to play side by side, back underneath */
   .mode-panel {
-    width: min(40rem, 100%);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(32rem, 100%);
     gap: 0.5rem;
   }
-  .mode-panel .menu-btn.big {
-    padding: 0.4rem 0.8rem;
+  .mode-panel > * {
+    grid-column: 1 / -1;
+  }
+  .mode-panel > .menu-btn.big {
+    grid-column: auto;
+    padding: 0.45rem 0.6rem;
+    gap: 0.15rem;
+    justify-content: center;
+  }
+  .menu-sub {
+    line-height: 1.25;
+  }
+  .mode-panel > .menu-btn.ghost {
+    justify-self: center;
   }
 
-  /* select: smaller header, art and name both visible in each panel */
+  /* select: one slim header line, then the three girls with their names under them */
   .select-screen {
-    padding: 0.5rem 1rem;
-    gap: 0.5rem;
+    padding: 0.45rem 0.9rem 0.6rem;
+    gap: 0.45rem;
   }
   .select-top {
     gap: 0.6rem;
   }
   .select-head {
-    padding: 0.2rem 0.8rem;
+    padding: 0.15rem 0.8rem;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0 0.7rem;
   }
   .select-head .display {
-    font-size: calc(1.8rem * var(--ts));
+    font-size: calc(22px * var(--ts));
+  }
+  .select-head p {
+    font-size: var(--fs-small);
   }
   .select-panels {
     gap: 0.6rem;
+  }
+  .select-panel {
+    border-width: 2px;
+  }
+  .select-panel:hover,
+  .select-panel:focus {
+    transform: translateY(-2px);
   }
   /* The picture keeps most of the panel; the name shows under it and the rest scrolls. */
   .select-art {
     flex: 0 0 auto;
     height: auto;
     min-height: 6.5rem;
-    max-height: calc(100vh - 14rem);
-    max-height: calc(100dvh - 14rem);
+    max-height: calc(100vh - 9.5rem);
+    max-height: calc(100dvh - 9.5rem);
   }
   .select-text {
-    padding: 0.4rem 0.7rem 0.6rem;
+    padding: 0.35rem 0.6rem 0.5rem;
+    gap: 0.15rem;
+    line-height: 1.3;
   }
   .name-line {
-    font-size: calc(1.5rem * var(--ts));
+    font-size: calc(19px * var(--ts));
+    line-height: 1.15;
   }
 
   .yesno {
-    gap: 0.7rem;
+    gap: 0.6rem;
+    max-width: min(30rem, 100%);
+    padding: 0.8rem 1rem;
+  }
+  .question {
+    line-height: 1.3;
   }
 
-  /* modals use the whole height; the body scrolls */
+  /* modals: the whole height if needed, the body scrolls */
   .modal {
     max-height: 100%;
-    width: min(64rem, 100%);
+    width: min(46rem, 100%);
   }
   .modal-head {
-    padding: 0.2rem 0.5rem 0.2rem 0.9rem;
+    padding: 0.15rem 0.35rem 0.15rem 0.8rem;
+    border-bottom-width: 1.5px;
   }
   .modal-head .display {
-    font-size: calc(1.6rem * var(--ts));
+    font-size: calc(22px * var(--ts));
+  }
+  .close-btn {
+    border-width: 1.5px;
+    padding: 0 0.6rem;
   }
   .modal-body {
-    padding: 0.6rem 0.9rem 0.9rem;
+    padding: 0.5rem 0.8rem 0.7rem;
   }
   .menu-col {
-    gap: 0.5rem;
+    gap: 0.4rem;
+    max-width: 20rem;
+  }
+  .pause-menu {
+    width: min(24rem, 100%);
+  }
+  .pause-menu .menu-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-width: none;
+  }
+  .pause-menu .menu-col > .menu-btn.big,
+  .pause-menu .menu-col > [data-testid='pause-quit'],
+  .pause-menu .menu-col > .tip {
+    grid-column: 1 / -1;
+  }
+  .tip {
+    line-height: 1.3;
+  }
+
+  /* compass */
+  .compass-screen.modal {
+    width: min(40rem, 100%);
   }
   .meters {
-    gap: 0.6rem;
+    gap: 0.5rem;
   }
   .meter {
-    padding: 0.5rem 0.7rem;
+    padding: 0.35rem 0.6rem;
   }
+  .meter dd {
+    margin: 0;
+  }
+  .meter .help {
+    line-height: 1.3;
+  }
+
+  /* field notes */
   .tabs {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.4rem;
+    gap: 0.3rem;
+  }
+  .tab {
+    padding: 0 0.75rem;
+    border-width: 1.5px;
+    font-size: var(--fs-small);
+  }
+  .tab-body article {
+    padding: 0.45rem 0;
+  }
+  .tab-body h3 {
+    margin: 0.35rem 0 0.2rem;
+  }
+  .tab-body h4 {
+    margin-bottom: 0.1rem;
+  }
+  .memorial {
+    padding: 0.5rem !important;
+  }
+  .try-home {
+    padding: 0.35rem 0.6rem;
+  }
+
+  /* settings: label left, choices right, one line each */
+  .settings.modal {
+    width: min(42rem, 100%);
   }
   .setting-row {
-    padding: 0.25rem 0;
+    padding: 0.15rem 0;
+    gap: 0.6rem;
+  }
+  .setting-label {
+    font-size: var(--fs-small);
+  }
+  .segs {
+    gap: 0.25rem;
+  }
+  .settings .seg {
+    padding: 0.1rem 0.5rem;
+  }
+  .settings h3 {
+    margin: 0.6rem 0 0.2rem;
+    font-size: var(--fs-big);
   }
 
   /* recap */
   .recap {
-    width: min(62rem, 100%);
-    gap: 0.5rem;
+    width: min(44rem, 100%);
+    gap: 0.45rem;
+  }
+  .recap .display {
+    font-size: calc(24px * var(--ts));
+  }
+  .recap h3 {
+    font-size: var(--fs-big);
+  }
+  .recap-heading {
+    font-size: var(--fs-small);
+  }
+  .recap-card {
+    gap: 0.7rem;
   }
   .recap-emblem {
-    width: 4rem;
-    height: 4rem;
+    width: 3.6rem;
+    height: 3.6rem;
+  }
+}
+/* A phone is touch first: the controller hint is for iPads in class, so phones leave the art clear. */
+@media (max-height: 500px) and (pointer: coarse) {
+  .controller-prompt {
+    display: none;
   }
 }
 

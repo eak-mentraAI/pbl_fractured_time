@@ -134,6 +134,27 @@ export const SETTINGS_LABELS = {
   controls: 'Controls',
 };
 
+/** What each setting does, shown under it when its "?" is tapped. Written by the builder (D8), owner request 3 Dec 2026. */
+export const SETTING_HELP = {
+  timers: 'Normal gives you 12 seconds to choose. Relaxed turns the timers off, so you can take as long as you like.',
+  classroom: 'For playing in class: no timers, the last escape always works, and warnings show before sad parts of history.',
+  contentNotes: 'Shows a warning card before the hardest parts of history, with a choice to skip the saddest lines.',
+  timerLength: 'Gives you more time on choices and action scenes. ×2 means twice as long.',
+  holdToConfirm: 'Instead of tapping fast in action scenes, hold the button down to fill the bar.',
+  autoSucceed: 'Action scenes always work out, so you can just enjoy the story.',
+  textSize: 'Makes the words bigger.',
+  highContrast: 'Puts words on a dark background so they are easier to read.',
+  reducedMotion: 'Turns off moving pictures, camera moves and the typing effect.',
+  readToMe: 'The game reads the words out loud. You can also tap 🔊 on any line.',
+  music: 'How loud the music is.',
+  sfx: 'How loud the clicks and action sounds are.',
+  ambience: 'How loud the sounds of each place are, like wind or a crowd.',
+  controls: 'Choose which controller button does what.',
+  saves: 'Save your journey to a file, or load one from a file. Useful for moving to another device.',
+};
+/** Accessible name of a "?" button. Written by the builder (D8). */
+export const helpLabel = (setting: string) => `What does ${setting} do?`;
+
 export const ARCHIVE = {
   heading: (x: number) => `ARCHIVE · ${x} / 11`,
   key: '✔ Fact = what historians can show happened · ✎ Dramatized = what this game made up to tell the story',

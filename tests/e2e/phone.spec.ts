@@ -2,9 +2,11 @@
 // through the first science puzzle, and on every screen on the way checks that:
 //   - nothing visible is cut off by the screen edge (text inside a scrolling panel may scroll)
 //   - the page itself never scrolls sideways
-//   - every button is inside the screen, at least 56 × 56, and not covered by something else
-//     (the middle of the button is the button, checked with elementFromPoint)
-//   - no text is under 17 px (the phone floor; the iPad keeps 20 px, see a11y.spec.ts)
+//   - every button is inside the screen, at least 44 × 44 (Apple's touch target), and not covered by
+//     something else (the middle of the button is the button, checked with elementFromPoint)
+//   - no text is under 14 px
+// Phones use a smaller type scale and 44 px targets by the owner's decision (3 Dec 2026, TECH_SPEC §4);
+// the iPad keeps 20 px text and 56 px targets, see a11y.spec.ts.
 // The game is driven only with taps; window.__ft is read to know what is on screen.
 import { devices, expect, test, type Page } from '@playwright/test';
 
@@ -13,9 +15,12 @@ test.describe.configure({ timeout: 300_000 });
 type Req = { kind: string; [k: string]: unknown };
 type Snap = { screen: string; nodeId: string | null; r: Req | null };
 
+/** Full-screen landscape sizes (Home Screen app), plus the smallest Safari window we support. */
 const PHONES = [
-  { name: 'iPhone SE', device: devices['iPhone SE landscape']! },
-  { name: 'iPhone 15 Pro Max', device: devices['iPhone 15 Pro Max landscape']! },
+  { name: 'iPhone SE', device: devices['iPhone SE (3rd gen) landscape']!, viewport: { width: 667, height: 375 } },
+  { name: 'iPhone 15', device: devices['iPhone 15 landscape']!, viewport: { width: 852, height: 393 } },
+  { name: 'iPhone 15 Pro Max', device: devices['iPhone 15 Pro Max landscape']!, viewport: { width: 932, height: 430 } },
+  { name: 'iPhone SE (1st gen) Safari', device: devices['iPhone SE landscape']!, viewport: { width: 568, height: 320 } },
 ];
 
 const snap = (page: Page): Promise<Snap> =>
@@ -29,10 +34,13 @@ const snap = (page: Page): Promise<Snap> =>
     return { screen: s.screen, nodeId: s.nodeId, r: ft.request() };
   });
 
-/** Runs in the page: every layout problem on the current screen. */
-function auditPhone(): string[] {
+/**
+ * Runs in the page: every layout problem on the current screen. With a pop-up open, pass its
+ * selector so only the top layer is checked (what is under the dimmed backdrop is covered on purpose).
+ */
+function auditPhone(layer: string | null): string[] {
   const out = new Set<string>();
-  const ui = document.getElementById('ui')!;
+  const ui = (layer ? [...document.querySelectorAll(layer)].pop() : null) ?? document.getElementById('ui')!;
   const W = innerWidth;
   const H = innerHeight;
   const name = (el: Element) =>
@@ -54,7 +62,7 @@ function auditPhone(): string[] {
   if (document.documentElement.scrollWidth > W + 1)
     out.add(`page scrolls sideways (${document.documentElement.scrollWidth} > ${W})`);
 
-  // Text: inside the screen unless it sits in a scrolling panel; at least 17 px.
+  // Text: inside the screen unless it sits in a scrolling panel; at least 14 px.
   const texts: { el: Element; rects: DOMRect[] }[] = [];
   const walker = document.createTreeWalker(ui, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -85,7 +93,7 @@ function auditPhone(): string[] {
       texts.push({ el, rects: seen });
     }
     const size = parseFloat(getComputedStyle(el).fontSize);
-    if (size < 16.5) out.add(`text ${size.toFixed(1)}px < 17px: ${name(el)}`);
+    if (size < 13.5) out.add(`text ${size.toFixed(1)}px < 14px: ${name(el)}`);
     if (!scroller(el) && rects.some(outside)) out.add(`text cut off by the screen edge: ${name(el)}`);
   }
 
@@ -93,8 +101,8 @@ function auditPhone(): string[] {
   for (const b of ui.querySelectorAll('button')) {
     const r = b.getBoundingClientRect();
     if (!r.width || !r.height || !shown(b)) continue;
-    if (r.width < 55.5 || r.height < 55.5)
-      out.add(`button ${Math.round(r.width)}×${Math.round(r.height)} < 56×56: ${name(b)}`);
+    if (r.width < 43.5 || r.height < 43.5)
+      out.add(`button ${Math.round(r.width)}×${Math.round(r.height)} < 44×44: ${name(b)}`);
     const sc = scroller(b);
     if (sc) {
       const s = sc.getBoundingClientRect();
@@ -151,17 +159,17 @@ function auditPhone(): string[] {
 for (const phone of PHONES) {
   test.describe(`${phone.name} landscape`, () => {
     test.use({
-      viewport: phone.device.viewport,
+      viewport: phone.viewport,
       deviceScaleFactor: phone.device.deviceScaleFactor,
       isMobile: true,
       hasTouch: true,
       userAgent: phone.device.userAgent,
     });
 
-    test('touch only: title to the first choice and a science puzzle', async ({ page, browserName }) => {
+    test('touch only: title, pop-ups, the first choice and a science puzzle', async ({ page, browserName }) => {
       test.skip(browserName !== 'webkit', 'iPhone runs Safari (WebKit)');
       const problems: string[] = [];
-      const audit = async (screen: string) => {
+      const audit = async (screen: string, layer: string | null = null) => {
         // Let entry animations settle before measuring.
         await page.evaluate(() =>
           Promise.race([
@@ -174,8 +182,9 @@ for (const phone of PHONES) {
             new Promise((res) => setTimeout(res, 2000)),
           ]),
         );
-        problems.push(...(await page.evaluate(auditPhone)).map((p) => `${screen}: ${p}`));
+        problems.push(...(await page.evaluate(auditPhone, layer)).map((p) => `${screen}: ${p}`));
       };
+      const POPUP = '.modal-backdrop';
 
       await page.goto('./');
       await page.waitForFunction(() => {
@@ -184,6 +193,37 @@ for (const phone of PHONES) {
       });
       await expect(page.locator('.rotate-card'), 'no "turn sideways" card in landscape').toBeHidden();
       await audit('title');
+
+      // The "?" next to a setting opens its explanation under it, and closes it again.
+      const help = page.getByTestId('help-timers');
+      await help.tap();
+      await expect(help).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('#help-timers-text')).toContainText('12 seconds');
+      await audit('title, Timers help open');
+      await help.tap();
+      await expect(page.locator('#help-timers-text')).toBeHidden();
+
+      // Pop-ups from the title: About, Settings (top and bottom) and every Field Notes tab.
+      await page.getByTestId('title-info').tap();
+      await expect(page.getByTestId('about')).toBeVisible();
+      await audit('about', POPUP);
+      await page.getByTestId('about-close').tap();
+      await page.getByTestId('title-settings').tap();
+      await expect(page.getByTestId('settings')).toBeVisible();
+      await audit('settings', POPUP);
+      await page.getByTestId('help-set-auto').tap();
+      await expect(page.locator('#help-set-auto-text')).toBeVisible();
+      await audit('settings, help open', POPUP);
+      await page.locator('.settings .modal-body').evaluate((e) => (e.scrollTop = e.scrollHeight));
+      await audit('settings, scrolled down', POPUP);
+      await page.getByTestId('settings-close').tap();
+      await page.getByTestId('title-notes').tap();
+      await expect(page.getByTestId('field-notes')).toBeVisible();
+      for (const tab of ['archive', 'notebook', 'glossary']) {
+        await page.getByTestId(`notes-tab-${tab}`).tap();
+        await audit(`field notes: ${tab}`, POPUP);
+      }
+      await page.getByTestId('field-notes-close').tap();
 
       await page.getByTestId('title-new').tap();
       await expect(page.getByTestId('mode-story')).toBeVisible();
@@ -228,6 +268,20 @@ for (const phone of PHONES) {
             if (!seen.has(key)) {
               seen.add(key);
               await audit(key);
+            }
+            // Pause and the Chrono-compass, once, over a line of dialogue.
+            if (portrait && !seen.has('pause')) {
+              seen.add('pause');
+              await page.getByTestId('hud-pause').tap();
+              await expect(page.getByTestId('pause')).toBeVisible();
+              await audit('pause', POPUP);
+              await page.getByTestId('pause-resume').tap();
+              await page.getByTestId('hud-compass').tap();
+              await expect(page.getByTestId('compass')).toBeVisible();
+              await audit('chrono-compass', POPUP);
+              await page.getByTestId('compass-close').tap();
+              await expect(page.getByTestId('compass')).toBeHidden();
+              break;
             }
             await d.tap({ position: { x: 30, y: 20 } });
             await page.waitForTimeout(60);
@@ -313,7 +367,7 @@ for (const phone of PHONES) {
       }
       expect(done, 'the run reached a science result').toBe(true);
       expect([...seen]).toEqual(
-        expect.arrayContaining(['dialogue with portrait', 'choice', 'qte', 'science']),
+        expect.arrayContaining(['dialogue with portrait', 'pause', 'choice', 'qte', 'science']),
       );
       expect(problems, problems.join('\n')).toEqual([]);
     });

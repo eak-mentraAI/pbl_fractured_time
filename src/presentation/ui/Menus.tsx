@@ -2,20 +2,23 @@
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { CHARACTERS, type CharacterId, type ContentPack } from '../../content/schema';
-import { AssetImg, Glyph } from './common';
+import { AssetImg, Glyph, HelpButton, HelpText } from './common';
 import { useLayer } from './focus';
 import { Modal } from './Overlays';
 import type { UiActions, UiModel } from './model';
-import { CONFIRM, MODE, PANELS, SELECT, SKIP_TUTORIAL, SYSTEM, TITLE } from './text';
+import { CONFIRM, MODE, PANELS, SELECT, SETTING_HELP, SKIP_TUTORIAL, SYSTEM, TITLE } from './text';
 
 type P = { m: UiModel; a: UiActions; pack: ContentPack };
 
 export function Title({ m, a }: P) {
   const ref = useRef<HTMLDivElement>(null);
-  useLayer(ref, { z: 5 });
   const s = m.profile.settings;
   const endings = new Set(m.profile.endingsSeen).size;
   const [about, setAbout] = useState(false);
+  // Which "?" explanation is open on the title (B / Esc closes it).
+  const [help, setHelp] = useState<string | null>(null);
+  const toggleHelp = (id: string) => setHelp((cur) => (cur === id ? null : id));
+  useLayer(ref, { z: 5, onBack: help ? () => setHelp(null) : undefined });
   return (
     <div class="screen title-screen" ref={ref} data-testid="title">
       {about && (
@@ -36,50 +39,58 @@ export function Title({ m, a }: P) {
             {m.continueLabel}
           </button>
         )}
-        <button class="menu-btn" data-testid="title-notes" onClick={() => a.openOverlay('fieldNotes')}>
+        <button class="menu-btn half" data-testid="title-notes" onClick={() => a.openOverlay('fieldNotes')}>
           {TITLE.fieldNotes}
         </button>
-        <button class="menu-btn" data-testid="title-settings" onClick={() => a.openOverlay('settings')}>
+        <button class="menu-btn half" data-testid="title-settings" onClick={() => a.openOverlay('settings')}>
           {TITLE.settings}
         </button>
         <div class="toggle-row" role="group" aria-label={TITLE.timers}>
           <span class="toggle-label">{TITLE.timers}:</span>
-          <button
-            class={`seg${s.timerPreset === 'normal' ? ' on' : ''}`}
-            aria-pressed={s.timerPreset === 'normal'}
-            data-testid="timers-normal"
-            onClick={() => a.setSetting('timerPreset', 'normal')}
-          >
-            {TITLE.timersNormal}
-          </button>
-          <button
-            class={`seg${s.timerPreset === 'relaxed' ? ' on' : ''}`}
-            aria-pressed={s.timerPreset === 'relaxed'}
-            data-testid="timers-relaxed"
-            onClick={() => a.setSetting('timerPreset', 'relaxed')}
-          >
-            {TITLE.timersRelaxed}
-          </button>
+          <HelpButton label={TITLE.timers} open={help === 'help-timers'} onToggle={() => toggleHelp('help-timers')} controls="help-timers-text" testid="help-timers" />
+          <span class="toggle-segs">
+            <button
+              class={`seg${s.timerPreset === 'normal' ? ' on' : ''}`}
+              aria-pressed={s.timerPreset === 'normal'}
+              data-testid="timers-normal"
+              onClick={() => a.setSetting('timerPreset', 'normal')}
+            >
+              {TITLE.timersNormal}
+            </button>
+            <button
+              class={`seg${s.timerPreset === 'relaxed' ? ' on' : ''}`}
+              aria-pressed={s.timerPreset === 'relaxed'}
+              data-testid="timers-relaxed"
+              onClick={() => a.setSetting('timerPreset', 'relaxed')}
+            >
+              {TITLE.timersRelaxed}
+            </button>
+          </span>
         </div>
+        <HelpText id="help-timers-text" text={SETTING_HELP.timers} open={help === 'help-timers'} />
         <div class="toggle-row" role="group" aria-label={TITLE.classroom}>
           <span class="toggle-label">{TITLE.classroom}:</span>
-          <button
-            class={`seg${s.classroomMode ? ' on' : ''}`}
-            aria-pressed={s.classroomMode}
-            data-testid="classroom-on"
-            onClick={() => a.setSetting('classroomMode', true)}
-          >
-            {TITLE.on}
-          </button>
-          <button
-            class={`seg${!s.classroomMode ? ' on' : ''}`}
-            aria-pressed={!s.classroomMode}
-            data-testid="classroom-off"
-            onClick={() => a.setSetting('classroomMode', false)}
-          >
-            {TITLE.off}
-          </button>
+          <HelpButton label={TITLE.classroom} open={help === 'help-classroom'} onToggle={() => toggleHelp('help-classroom')} controls="help-classroom-text" testid="help-classroom" />
+          <span class="toggle-segs">
+            <button
+              class={`seg${s.classroomMode ? ' on' : ''}`}
+              aria-pressed={s.classroomMode}
+              data-testid="classroom-on"
+              onClick={() => a.setSetting('classroomMode', true)}
+            >
+              {TITLE.on}
+            </button>
+            <button
+              class={`seg${!s.classroomMode ? ' on' : ''}`}
+              aria-pressed={!s.classroomMode}
+              data-testid="classroom-off"
+              onClick={() => a.setSetting('classroomMode', false)}
+            >
+              {TITLE.off}
+            </button>
+          </span>
         </div>
+        <HelpText id="help-classroom-text" text={SETTING_HELP.classroom} open={help === 'help-classroom'} />
         {m.message && (
           <p class="message title-message" role="status" data-testid="title-message">
             {m.message}

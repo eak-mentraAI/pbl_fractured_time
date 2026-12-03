@@ -62,7 +62,8 @@ Install the latest stable release of each at setup and pin exact versions in the
 - Portrait orientation shows a full-screen "Turn your iPad sideways" card. iOS ignores the manifest orientation lock, so this is required.
 - Minimum touch target 56 × 56 CSS px. Body text never below 20 CSS px at "Normal" size.
 - Scene paintings have ragged paper edges painted in. Do not crop them off.
-- **iPhone (landscape)** is supported too (3 Dec 2026): a compact layout under `@media (max-height: 500px)` tightens spacing (two-column choices, scrolling panels) without shrinking text or touch targets. `tests/e2e/phone.spec.ts` checks iPhone SE and iPhone 15 Pro Max (text ≥ 17 px, every button tappable and on screen).
+- **iPhone (landscape)** is supported too (3 Dec 2026): a compact layout under `@media (max-height: 500px)` keeps panels small so the painting shows (slim title menu, two-column choices, short dialogue box, scrolling panels). iPads are never under 500 px tall, so their layout is unchanged.
+- **Phones use a smaller type scale and Apple's 44 × 44 px touch target** by the owner's decision (3 Dec 2026): body text 16 px, nothing under 14 px. The 20 px / 56 px rule above stays for iPad. `tests/e2e/phone.spec.ts` checks iPhone SE, 15 and 15 Pro Max (and a 568 × 320 Safari window): text ≥ 14 px, buttons ≥ 44 px, nothing cut off or covered, no sideways scroll.
 
 ## 5. Game flow
 

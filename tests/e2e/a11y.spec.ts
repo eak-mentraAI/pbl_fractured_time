@@ -370,6 +370,16 @@ test('readable and reachable: screens × modes, keyboard run to the checkpoint',
   await page.getByTestId('recap-home').click();
   await expect(page.getByTestId('title')).toBeVisible();
   await auditAll(page, 'title');
+  // A setting's "?" by keyboard: Enter opens its explanation (measured in every mode), Esc closes it.
+  await page.keyboard.press('ArrowDown'); // keyboard focus mode
+  await pressUntilFocused(page, 'help-timers', ['ArrowDown', 'ArrowLeft']);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('help-timers')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#help-timers-text')).toContainText('Normal gives you 12 seconds to choose.');
+  await auditAll(page, 'title, Timers help open');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#help-timers-text')).toBeHidden();
+  await expect(page.getByTestId('title')).toBeVisible();
   await page.getByTestId('title-settings').click();
   await expect(page.getByTestId('settings')).toBeVisible();
   await auditAll(page, 'settings');

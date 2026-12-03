@@ -11,12 +11,14 @@ export function Modal(props: {
   z: number;
   title: string;
   onClose: () => void;
+  /** B / Esc; defaults to onClose (Settings uses it to close an open "?" explanation first). */
+  onBack?: () => void;
   testid: string;
   children: ComponentChildren;
   class?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  useLayer(ref, { z: props.z, onBack: props.onClose });
+  useLayer(ref, { z: props.z, onBack: props.onBack ?? props.onClose });
   return (
     <div class="modal-backdrop" style={{ zIndex: 50 + props.z }} ref={ref}>
       <div class={`modal paper-panel ${props.class ?? ''}`} role="dialog" aria-modal="true" aria-label={props.title} data-testid={props.testid}>

@@ -3,6 +3,7 @@ import { ASSETS } from '../../content/generated/assets';
 import { glyphLabel } from '../../systems/input/index';
 import type { Action, GamepadMapping, GlyphSet } from '../../systems/input/types';
 import type { Speech } from '../../systems/speech/index';
+import { helpLabel } from './text';
 
 type AssetInfo = { url: string; w: number; h: number; kind: string };
 export const assetInfo = (id: string | undefined): AssetInfo | undefined =>
@@ -76,3 +77,37 @@ export function SpeakButton(props: { speech: Speech; available: boolean; text: s
   );
 }
 
+
+/**
+ * A small "?" next to a setting's name. It opens or closes a short explanation right under the setting
+ * (an inline disclosure, not a pop-up); the screen keeps which one is open, so B / Esc can close it.
+ */
+export function HelpButton(props: { label: string; open: boolean; onToggle: () => void; controls: string; testid: string }) {
+  return (
+    <button
+      type="button"
+      class={`help-btn${props.open ? ' open' : ''}`}
+      aria-label={helpLabel(props.label)}
+      aria-expanded={props.open}
+      aria-controls={props.controls}
+      data-testid={props.testid}
+      onClick={(e) => {
+        e.stopPropagation();
+        props.onToggle();
+      }}
+    >
+      <span class="help-dot" aria-hidden="true">
+        ?
+      </span>
+    </button>
+  );
+}
+
+/** The explanation a HelpButton opens. */
+export function HelpText(props: { id: string; text: string; open: boolean }) {
+  return (
+    <p class="setting-help" id={props.id} data-testid={props.id} hidden={!props.open}>
+      {props.text}
+    </p>
+  );
+}
