@@ -33,6 +33,5 @@ npm-debug.log*
 # Test output
 test-results/
 playwright-report/
-# Cut-outs wait for a person's approval before they are committed (WP-02)
-art/cutouts/
+# Cut-outs were approved by the student on 3 Dec 2026 (WP-02) and are committed.
 docs/generated/cutouts_contact_sheet.png

@@ -41,6 +41,7 @@ export function resolveLines(pack: ContentPack, s: Session, lines: Line[] | unde
     if (l.fullOnly && s.state.run_mode === 'demo') continue;
     if (l.demoOnly && s.state.run_mode !== 'demo') continue;
     if (l.hard && s.skipHard) continue;
+    if (l.skippedOnly && !s.skipHard) continue;
     if (!evaluate(l.when, s)) continue;
     let text = l.byCharacter?.[me] ?? l.text;
     if (l.byLab) {

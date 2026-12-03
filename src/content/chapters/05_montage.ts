@@ -81,17 +81,25 @@ export const nodes: StoryNode[] = [
       }),
     ]),
     onEnter: [record('goliad')],
+    next: 'M2_SURVIVOR_LEAD',
+  },
+  {
+    // Rowan only: the script's opening narration, shown before the yes/no question (user decision D14).
+    id: 'M2_SURVIVOR_LEAD',
+    chapter: ch,
+    kind: 'scene',
+    stage: { bg: 'n04_goliad_chapel', fg: 'f04_brush' },
+    lines: ls('M2_SURVIVOR_LEAD', [n('Wait. Someone is hiding in the river reeds.', { only: ['R'] })]),
     next: 'M2_SURVIVOR',
   },
   {
-    // Rowan only. NOTE: prompt nodes have no lead-in, so the script's opening narration
-    // ("Wait. Someone is hiding…") is folded into the prompt screen as the yes/no question's setup.
+    // Rowan only.
     id: 'M2_SURVIVOR',
     chapter: ch,
     kind: 'prompt',
     stage: { bg: 'n04_goliad_chapel', fg: 'f04_brush' },
     when: char('R'),
-    prompt: 'Wait. Someone is hiding in the river reeds. Listen to the hidden survivor?',
+    prompt: 'Listen to the hidden survivor?',
     yesLabel: 'Yes',
     noLabel: 'No',
     yes: {

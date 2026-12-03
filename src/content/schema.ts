@@ -114,6 +114,8 @@ export type Line = {
   byLab?: Partial<Record<CharacterId, string>>;
   when?: Condition;
   hard?: boolean;
+  /** Shown only when the player chose "Skip the hardest part" ([if skipped] in the script). */
+  skippedOnly?: boolean;
   fullOnly?: boolean;
   demoOnly?: boolean;
   /** The line only exists for these characters ([R] lines with no base text). */

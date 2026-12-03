@@ -42,7 +42,7 @@ export function shippedAssetIds(): Set<string> {
  * (so a changed text or a fixed bug is judged normally again) and shown as "waiting" instead of failing
  * the build. Keep this list short, and say who acts.
  */
-const WAITING: { check: string; match: string; why: string }[] = [
+const WAITING: { check: string; match: string; why: string; accepted?: boolean }[] = [
   {
     check: '10',
     match: 'CHEM_INK: try it with an adult: sentence of 16 words (max 15): "An adult presses the paper with a warm iron, no steam, until the words turn brown."',
@@ -56,12 +56,14 @@ const WAITING: { check: string; match: string; why: string }[] = [
   {
     check: '15',
     match: 'the ✗ result of CHEM_WOUNDS is never reached',
-    why: 'CHEM_WOUNDS has one ✗ answer and a 🌀 answer (which counts as right), so two wrong answers are impossible; §5c and §11 check 15 disagree. Rules question for the owner',
+    why: 'CHEM_WOUNDS has one ✗ answer and a 🌀 answer (which counts as right), so two wrong answers are impossible. Accepted exception: user decision D17, GAME_STATE §11 check 15',
+    accepted: true,
   },
   {
     check: '1',
     match: 'line CHEM_WOUNDS.fail.01 (base text) is never shown',
-    why: 'same as check 15: the CHEM_WOUNDS ✗ result cannot happen',
+    why: 'same as check 15: the CHEM_WOUNDS ✗ result cannot happen (accepted, D17)',
+    accepted: true,
   },
 ];
 
@@ -189,7 +191,7 @@ for (const w of WAITING) {
   const hit = c.failures.filter((f) => f.endsWith(w.match));
   if (!hit.length) continue;
   c.failures = c.failures.filter((f) => !f.endsWith(w.match));
-  c.info.push(`waiting (${hit.length}×): ${w.match} — ${w.why}`);
+  c.info.push(`${w.accepted ? 'accepted' : 'waiting'} (${hit.length}×): ${w.match} — ${w.why}`);
 }
 
 let failed = false;

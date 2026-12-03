@@ -21,6 +21,7 @@ type Opt = {
   lab?: V; // [lab=R|M|E] variants
   when?: Condition;
   hard?: boolean;
+  skipped?: boolean;
   fullOnly?: boolean;
   demoOnly?: boolean;
   only?: ('R' | 'M' | 'E')[];
@@ -39,6 +40,7 @@ function mk(speaker: Speaker, face: string | undefined, text: string, o: Opt = {
   if (o.lab) l.byLab = byChar(o.lab);
   if (o.when) l.when = o.when;
   if (o.hard) l.hard = true;
+  if (o.skipped) l.skippedOnly = true;
   if (o.fullOnly) l.fullOnly = true;
   if (o.demoOnly) l.demoOnly = true;
   if (o.only) l.onlyFor = o.only.map((k) => CH[k]);

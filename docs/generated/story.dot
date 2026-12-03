@@ -57,6 +57,7 @@ digraph story {
     "M1_DECLARATION" [shape=note, label="M1_DECLARATION\n(card)", fillcolor="white"];
     "CONTENT_NOTE_M2" [shape=note, label="CONTENT_NOTE_M2\n(contentNote)", fillcolor="white"];
     "M2_GOLIAD" [shape=box, label="M2_GOLIAD\n(scene)", fillcolor="white"];
+    "M2_SURVIVOR_LEAD" [shape=box, label="M2_SURVIVOR_LEAD\n(scene)", fillcolor="white"];
     "M2_SURVIVOR" [shape=diamond, label="M2_SURVIVOR\n(prompt)", fillcolor="white"];
     "C4_AID" [shape=diamond, label="C4_AID\n(choice)", fillcolor="white"];
     "M3_ROAD" [shape=diamond, label="M3_ROAD\n(choice)", fillcolor="white"];
@@ -111,9 +112,11 @@ digraph story {
     "END_STRANDED" [shape=doubleoctagon, label="END_STRANDED\n(ending)", fillcolor="white"];
   }
   subgraph "cluster_cards" { label="History and Bridge Cards"; style=filled; color="#e9e9e9";
+    "HISTORY_NOTE" [shape=note, label="HISTORY_NOTE\n(contentNote)", fillcolor="white"];
     "HISTORY_1" [shape=note, label="HISTORY_1\n(card)", fillcolor="white"];
     "HISTORY_2" [shape=note, label="HISTORY_2\n(card)", fillcolor="white"];
     "HISTORY_3" [shape=note, label="HISTORY_3\n(card)", fillcolor="white"];
+    "HISTORY_END" [shape=box, label="HISTORY_END\n(scene)", fillcolor="white"];
     "BRIDGE_1" [shape=note, label="BRIDGE_1\n(card)", fillcolor="white"];
     "BRIDGE_2" [shape=note, label="BRIDGE_2\n(card)", fillcolor="white"];
     "BRIDGE_3" [shape=note, label="BRIDGE_3\n(card)", fillcolor="white"];
@@ -204,7 +207,8 @@ digraph story {
   "C3_EXIT" -> "CHECKPOINT_RESOLVE";
   "M1_DECLARATION" -> "CONTENT_NOTE_M2";
   "CONTENT_NOTE_M2" -> "M2_GOLIAD";
-  "M2_GOLIAD" -> "M2_SURVIVOR";
+  "M2_GOLIAD" -> "M2_SURVIVOR_LEAD";
+  "M2_SURVIVOR_LEAD" -> "M2_SURVIVOR";
   "M2_SURVIVOR" -> "C4_AID";
   "M2_SURVIVOR" -> "C4_AID";
   "M2_SURVIVOR" -> "C4_AID";
@@ -276,12 +280,11 @@ digraph story {
   "CHECKPOINT" -> "HOME_EARLY" [label="A", fontsize=8];
   "CHECKPOINT" -> "M1_DECLARATION" [label="B", fontsize=8];
   "HOME_EARLY" -> "HOME_EARLY_SCENE";
-  "HOME_EARLY_SCENE" -> "HISTORY_1";
+  "HOME_EARLY_SCENE" -> "HISTORY_NOTE";
   "HOME_EARLY_EPILOGUE" -> "END_HOME_EARLY";
   "STUCK" -> "STUCK_SCENE";
   "STUCK_SCENE" -> "STUCK_TEAM";
-  "STUCK_SCENE" -> "HISTORY_2";
-  "STUCK_SCENE" -> "HISTORY_1";
+  "STUCK_SCENE" -> "HISTORY_NOTE";
   "STUCK_TEAM" -> "STUCK_EPILOGUE";
   "STUCK_EPILOGUE" -> "END_STUCK";
   "OBSERVER" -> "OBSERVER_SCENE";
@@ -294,10 +297,13 @@ digraph story {
   "STRANDED_SCENE" -> "STRANDED_TEAM";
   "STRANDED_TEAM" -> "STRANDED_EPILOGUE";
   "STRANDED_EPILOGUE" -> "END_STRANDED";
+  "HISTORY_NOTE" -> "HISTORY_2";
+  "HISTORY_NOTE" -> "HISTORY_1";
   "HISTORY_1" -> "HISTORY_2";
   "HISTORY_2" -> "HISTORY_3";
-  "HISTORY_3" -> "HOME_EARLY_EPILOGUE";
-  "HISTORY_3" -> "STUCK_TEAM";
+  "HISTORY_3" -> "HISTORY_END";
+  "HISTORY_END" -> "HOME_EARLY_EPILOGUE";
+  "HISTORY_END" -> "STUCK_TEAM";
   "BRIDGE_1" -> "BRIDGE_2";
   "BRIDGE_2" -> "BRIDGE_3";
   "BRIDGE_3" -> "DEMO_SNAPSHOT";

@@ -504,7 +504,8 @@ function resolvePuzzle(pack: ContentPack, s: Session, pz: Puzzle, verdict: 'corr
     eff.push(...pz.correctEffects);
     if (verdict === 'ripple') eff.push(...(pz.rippleExtra ?? []));
     const b = pz.bonus?.[me];
-    if (firstTry && b) {
+    // D4 (user decision 3 Dec 2026): a 🌀 answer doesn't also earn the first-try bonus (one trust step, as scripted).
+    if (firstTry && b && verdict !== 'ripple') {
       eff.push(...b);
       bonusApplied = true;
     }

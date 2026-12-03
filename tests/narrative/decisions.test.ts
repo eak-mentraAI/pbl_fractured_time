@@ -1,0 +1,60 @@
+// The user's answers to the build-review questions (TODO.md §0, 3 Dec 2026), proved by legal play.
+import { describe, expect, it } from 'vitest';
+import { NORMAL, play } from './play';
+import { holdPrompt } from '../../src/presentation/ui/present';
+
+const shown = (r: ReturnType<typeof play>) =>
+  r.trail.flatMap((q) => (q.kind === 'lines' || q.kind === 'card' ? q.lines.map((l) => l.text) : []));
+
+describe('user decisions D1–D20', () => {
+  it('D1: a warning card comes before the history cards; Skip hides both killing sentences', () => {
+    const keep = play('rowan', 'full', {}, NORMAL);
+    expect(keep.result.session.logs.visitedNodes).toContain('HISTORY_NOTE');
+    expect(shown(keep).some((t) => t.includes('killed at Goliad'))).toBe(true);
+    const skip = play('rowan', 'full', { prompts: { HISTORY_NOTE: false } }, NORMAL);
+    expect(shown(skip).some((t) => t.includes('killed at Goliad'))).toBe(false);
+    expect(shown(skip).some((t) => t.includes('trying to surrender'))).toBe(false);
+    expect(shown(skip)).toContain("That's how it ended. You still learned it.");
+  });
+
+  it('D2/D3: forced home at 40+ — no offer to stay and no praise', () => {
+    const r = play('ellis', 'full', { choices: { C3_COURIER: 'C3_COURIER_B' }, qte: { P0_HIDE: [false] } });
+    const t = shown(r);
+    expect(r.result.session.state.timeline_risk).toBeGreaterThanOrEqual(40);
+    expect(t.some((x) => x.includes('Or you can stay'))).toBe(false);
+    expect(t).toContain('We can bring you home right now.');
+    expect(t.some((x) => x.includes('brave, and it was smart'))).toBe(false);
+    const calm = shown(play('ellis', 'full', {}));
+    expect(calm.some((x) => x.includes('brave, and it was smart'))).toBe(true);
+  });
+
+  it('D4: Morgan\'s 🌀 bandage answer raises Jonah\'s trust by one step, not two', () => {
+    const base = play('morgan', 'full', { choices: { C1_HELP: 'C1_HELP_B', C3_LETTER: 'C3_LETTER_B', C3_COURIER: 'C3_COURIER_Y' }, stopAt: (r) => r.session.nodeId === 'CHEM_WOUNDS' && r.request.kind === 'scienceCue' });
+    const before = base.result.session.state.courier_trust;
+    const r = play('morgan', 'full', {
+      choices: { C1_HELP: 'C1_HELP_B', C3_LETTER: 'C3_LETTER_B', C3_COURIER: 'C3_COURIER_Y' },
+      answers: { CHEM_WOUNDS: ['B'] },
+      stopAt: (x) => x.request.kind === 'scienceResult' && x.session.nodeId === 'CHEM_WOUNDS',
+    });
+    expect(r.result.session.state.courier_trust - before).toBe(1);
+  });
+
+  it('D13: the window line is said once when the escape fails', () => {
+    const r = play('rowan', 'full', { choices: { CHECKPOINT: 'CHECKPOINT_B', C6_FINAL: 'C6_FINAL_B' }, qte: { S_EXTRACT: [false, false] } });
+    expect(shown(r).filter((t) => t === 'The window flickers shut. But the compass still blinks.')).toHaveLength(1);
+  });
+
+  it('D14: the Alamo "siege is over" line shows only after skipping; the survivor setup is its own line', () => {
+    expect(shown(play('rowan', 'full', {})).includes('The siege is over. The Alamo has fallen.')).toBe(false);
+    expect(shown(play('rowan', 'full', { prompts: { CONTENT_NOTE_C3: false } }))).toContain('The siege is over. The Alamo has fallen.');
+    const r = play('rowan', 'full', { choices: { CHECKPOINT: 'CHECKPOINT_B' } });
+    expect(shown(r)).toContain('Wait. Someone is hiding in the river reeds.');
+    expect(r.trail.some((q) => q.kind === 'prompt' && q.prompt === 'Listen to the hidden survivor?')).toBe(true);
+    expect(shown(play('morgan', 'full', { choices: { CHECKPOINT: 'CHECKPOINT_B' } }))).not.toContain('Wait. Someone is hiding in the river reeds.');
+  });
+
+  it('D9: hold-to-confirm keeps the first word of the prompt', () => {
+    expect(holdPrompt('Push! Tap left, right, left, right.')).toBe('Push! Hold to fill the bar.');
+    expect(holdPrompt('Heave! Tap left, right, left, right.')).toBe('Heave! Hold to fill the bar.');
+  });
+});

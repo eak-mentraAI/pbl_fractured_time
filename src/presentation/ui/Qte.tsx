@@ -5,7 +5,7 @@ import { glyphLabel } from '../../systems/input/index';
 import type { Action, GamepadMapping, GlyphSet, InputHub } from '../../systems/input/types';
 import type { QteView } from '../../systems/qte/types';
 import type { Store } from './model';
-import { stagePrompt } from './present';
+import { stagePrompt, holdPrompt } from './present';
 
 const ARROW: Record<string, string> = { NAV_UP: '↑', NAV_DOWN: '↓', NAV_LEFT: '←', NAV_RIGHT: '→' };
 /** Touch has no button letters (TECH_SPEC §7): the round on-screen button is drawn as a dot. */
@@ -49,7 +49,8 @@ export function QteOverlay(props: {
   if (!v) return null;
   const { glyphs, mapping, input } = props;
   const pct = (x: number) => `${Math.round(Math.max(0, Math.min(1, x)) * 100)}%`;
-  const prompt = props.prompts?.length ? stagePrompt(props.prompts, v.stage) : v.prompt;
+  const base = props.prompts?.length ? stagePrompt(props.prompts, v.stage) : v.prompt;
+  const prompt = v.hold && v.pattern === 'rhythm' ? holdPrompt(base) : base;
   const key = big(v.expect, glyphs, mapping);
   return (
     <div class={`qte phase-${v.phase}`} data-testid="qte" data-phase={v.phase} data-pattern={v.pattern}>
@@ -82,7 +83,6 @@ export function QteOverlay(props: {
               {v.watcherLooking ? '👁 Freeze!' : '🚶 Move!'}
             </div>
           )}
-          {v.hold && <div class="qte-holdtip">Hold to fill the bar</div>}
           {v.zone && (
             <div class="qte-zone">
               <div class="zone" style={{ left: pct(v.zone.from), width: pct(v.zone.to - v.zone.from) }} />

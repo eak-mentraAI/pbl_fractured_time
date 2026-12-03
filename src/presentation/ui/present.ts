@@ -6,6 +6,15 @@
  * the early stages use the prompts in order and the last stage always uses the last prompt
  * (it is the final jump / dash). With no stage info, the first prompt.
  */
+/**
+ * D9 (user decision 3 Dec 2026): with Hold to confirm on, a rhythm prompt keeps its first word
+ * ("Push!", "Heave!", "Pull!") and the rest becomes "Hold to fill the bar."
+ */
+export function holdPrompt(prompt: string): string {
+  const m = prompt.match(/^[^!.?]*[!.?]/);
+  return m ? `${m[0]} Hold to fill the bar.` : 'Hold to fill the bar.';
+}
+
 export function stagePrompt(prompts: readonly string[], stage: { index: number; count: number } | undefined): string {
   if (!prompts.length) return '';
   if (!stage) return prompts[0]!;

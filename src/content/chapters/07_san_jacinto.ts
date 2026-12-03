@@ -553,7 +553,7 @@ export const nodes: StoryNode[] = [
       effects: [set('extraction_result', 'fail')],
       lines: ls('S_EXTRACT.fail', [
         n("Your fingers touch the edge of the light. Then it isn't there."),
-        n('The window flickers shut. But the compass still blinks.'),
+        // D13 (user decision 3 Dec 2026): "The window flickers shut…" is said once, in the Stranded scene.
       ]),
       to: 'S2_RESOLVE_ENDING',
     },

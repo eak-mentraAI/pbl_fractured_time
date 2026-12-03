@@ -343,9 +343,7 @@ export const nodes: StoryNode[] = [
       dateLine('March 6, 1836 · Sunrise'),
       n('The compass sparks. You are on a far hill at dawn.'),
       n("Smoke over the Alamo. The guns have stopped. It's very quiet."),
-      // NOTE: the script shows this only "[if skipped]". No condition can read the skip setting yet,
-      // so it always shows (it reads fine before the [hard] lines too).
-      n('The siege is over. The Alamo has fallen.'),
+      n('The siege is over. The Alamo has fallen.', { skipped: true }),
       n('The fort fell before sunrise. Almost every defender died. The women and children were spared.', { hard: true }),
       n("So was Joe, enslaved by the fort's commander. He and Susanna Dickinson carried the news east.", { hard: true }),
       youOnly('R', 'worried', "I always knew how this ends. Knowing doesn't make it smaller."),

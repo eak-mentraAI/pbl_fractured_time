@@ -12,7 +12,7 @@ A short illustrated history adventure with science puzzles, built for a middle-s
 
 ## Which document wins
 
-User decisions in `TODO.md` §0 → `docs/GAME_STATE.md` → `docs/script/` → tech docs → spec v0.3 in `docs/design/` → `ART_GUIDE.md` for looks. Fix the losing document in the same change.
+User decisions in `TODO.md` §0 → `docs/GAME_STATE.md` → the content pack in `src/content/` (the script's source of truth since the game was built; `docs/script/` is the archived draft) → tech docs → spec v0.3 in `docs/design/` → `ART_GUIDE.md` for looks. Fix the losing document in the same change.
 
 ## Hard rules
 

@@ -39,7 +39,9 @@ export const nodes: StoryNode[] = [
     stage: { bg: 'a04_alamo_dawn' },
     leadIn: ls('CHECKPOINT.lead', [
       vegaLab('Can you hear me? For the first time since the accident, your compass is steady.'),
-      vegaLab('We can bring you home right now. Or you can stay, and see how this ends.'),
+      // D2 (user decision 3 Dec 2026): when time is too shaky, Dr. Vega doesn't offer staying.
+      vegaLab('We can bring you home right now. Or you can stay, and see how this ends.', { when: lt('timeline_risk', 40) }),
+      vegaLab('We can bring you home right now.', { when: gte('timeline_risk', 40) }),
       lab("Your call. We're with you either way.", { when: lt('timeline_risk', 40) }),
       vegaLab('Time is too shaky. We have to bring you home now.', { when: gte('timeline_risk', 40) }),
     ]),
@@ -80,12 +82,14 @@ export const nodes: StoryNode[] = [
     ls('HOME_EARLY_SCENE', [
       n('Blue light. A pull like a wave. Then cold stone, and the hum of the lab.'),
       t1('happy', "She's back! She's really back!"),
-      vega('Welcome home. That was brave, and it was smart. Somebody call her family.'),
+      // D3: the praise is only for a player who chose to come home.
+      vega('Welcome home. That was brave, and it was smart. Somebody call her family.', { when: lt('timeline_risk', 40) }),
+      vega('Welcome home. Somebody call her family.', { when: gte('timeline_risk', 40) }),
       you('worried', 'I saw the Alamo from a hill. It was so quiet.'),
       t2('neutral', 'What happened next?'),
       vega("Let's find out together."),
     ]),
-    'HISTORY_1',
+    'HISTORY_NOTE',
   ),
   scene(
     'HOME_EARLY_EPILOGUE',
@@ -123,8 +127,7 @@ export const nodes: StoryNode[] = [
     ]),
     [
       { when: is('return_window', true), to: 'STUCK_TEAM' },
-      { when: is('checkpoint_choice', 'keep_going'), to: 'HISTORY_2' },
-      { to: 'HISTORY_1' },
+      { to: 'HISTORY_NOTE' },
     ],
   ),
   scene(
