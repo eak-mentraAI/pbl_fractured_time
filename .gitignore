@@ -29,3 +29,10 @@ npm-debug.log*
 .env
 .env.*
 !.env.example
+
+# Test output
+test-results/
+playwright-report/
+# Cut-outs wait for a person's approval before they are committed (WP-02)
+art/cutouts/
+docs/generated/cutouts_contact_sheet.png
