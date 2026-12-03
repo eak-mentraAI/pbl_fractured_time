@@ -1,4 +1,4 @@
-# 09 · Field Notes, Compass Screen, Toasts, Demo Cards, System Text
+# 09 · Field Notes, Compass Screen, Toasts, History Cards, Demo Cards, System Text
 
 Rules: GAME_STATE.md §4 (toasts, warnings, content notes), §5e (required archive wording), §9 and the Demo section.
 
@@ -111,11 +111,11 @@ Sentences marked ★ are required wording from GAME_STATE.md §5e. Change them o
 
 ## SCIENCE NOTEBOOK
 
-**Page heading:** SCIENCE NOTEBOOK · x / 9
+**Page heading:** SCIENCE NOTEBOOK · x / 7
 **Sub-line:** *Field Rule #1: Only use science people already knew in 1836.*
 Cards, "known when" stamps and "Try it with an adult" boxes use the exact text in GAME_STATE.md §5c. A ⭐ marks each puzzle answered right on the first try.
 **Locked card:** *Not found yet. Look for a glowing icon.*
-**Glossaries:** Science Glossary (the 9 bold words) · History Glossary (GAME_STATE.md §5c list, plus: **ford**: a shallow place to cross a river · **adobe**: sun-dried mud brick · **dispatch**: an official message).
+**Glossaries:** Science Glossary (the 7 bold words) · History Glossary (GAME_STATE.md §5c list, plus: **ford**: a shallow place to cross a river · **adobe**: sun-dried mud brick · **dispatch**: an official message).
 
 ---
 
@@ -134,7 +134,8 @@ Cards, "known when" stamps and "Try it with an adult" boxes use the exact text i
 
 **Ripple warnings (lab message on the compass, each shown once):**
 - At 40: LAB ✉: *Your compass is shaking. Time is starting to notice.*
-- At 60: LAB ✉: *Careful! One more big change could break time.*
+- At 50: LAB ✉: *Careful! One more big change could break time.*
+- Too many ripples → the Stuck ending (08_endings.md). Players never see the numbers.
 
 ---
 
@@ -159,6 +160,28 @@ Cards, "known when" stamps and "Try it with an adult" boxes use the exact text i
 | character moment | 🦌 / 🐴 / 🦊 in front of the toast |
 
 **Journal stamps are not toasts.** A new Archive record (📜), Science Notebook card (🧪) or memorial page (🕯) shows as a small stamp on the Field Notes button. Small meter changes show only on the compass screen.
+
+---
+
+## HISTORY CARDS (`HISTORY_CARDS`) *(v3, early endings only)*
+
+Shown after the Stuck or Home Early scene, before the team scene and epilogue. Same style as the demo bridge cards below: one picture, one date line, a few lines. Show only the cards for history the player didn't play (GAME_STATE.md §5, History cards).
+
+### HISTORY_1 · Spring 1836 *(ending in Part 1)*
+Uses **BRIDGE_2** below (picture and text). 📜 Archive: Declaration, Slavery in Texas, Goliad, Runaway Scrape.
+
+### HISTORY_2 · Houston's Army *(ending in Part 1, or Stuck in the camp)*
+🖼 j01_army_camp
+**Card:** HOUSTON'S ARMY · April 20, 1836
+*After five weeks of retreat, Sam Houston's army stopped at Buffalo Bayou. Santa Anna's camp lay just across the prairie.*
+
+### HISTORY_3 · San Jacinto *(ending in Part 1, or Stuck in the camp)*
+🖼 j03_battlefield
+**Card:** SAN JACINTO · April 21, 1836
+*Houston's army attacked in the late afternoon. The battle lasted about 18 minutes. Afterward, Texian soldiers killed many Mexican soldiers who were trying to surrender or escape. Santa Anna was captured the next day. Texas had won its independence, though Mexico refused to accept it for years.*
+📜 Archive: San Jacinto.
+
+**Last card line:** *That's how it ended. You still learned it.*
 
 ---
 
@@ -199,6 +222,8 @@ Shown after the Alamo in demo mode. One picture, one date line, two or three lin
 | Read aloud | 🔊 Read to me |
 | Pause menu | Paused · Resume · Field Notes · Settings · Save and quit |
 | Save slots | Journey 1 · Journey 2 · Journey 3 · San Jacinto (autosave) · *Empty* |
+| Checkpoint save | Checkpoint saved. You can keep going another day. |
+| Title (saved at checkpoint) | Continue: After the Alamo · New game |
 | Save slot label | [girl] · [chapter] · [date played] |
 | Overwrite | Start over in this slot? Your old journey will be replaced. |
 | Controller lost | Controller disconnected. The game is paused. Press any button to reconnect. |

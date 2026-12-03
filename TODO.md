@@ -2,7 +2,7 @@
 
 Source assets: [spec v0.3](docs/design/Texas_Fractured_Time_Game_Spec_v0.3.docx), [branching graph v0.3](docs/design/Texas_Fractured_Time_Branching_Graph_v0.3.pdf), and the concept boards in `art/reference/` (`ref_character_select_board.png`, `ref_style_storyboard.png`).
 
-**Target (spec §16):** 20–30 min complete run, 8–12 min demo path, iPad Safari PWA (landscape), fully offline, gamepad + touch. 8–12 decisions, 4–6 QTEs, 3 playable girls (Rowan / Morgan / Ellis), 4 ending families × 3 character epilogues.
+**Target (spec §16, updated 2 Dec 2026):** short game about 14 min, full game about 22–27 min (was 20–30 min complete run), 8–12 min demo path, iPad Safari PWA (landscape), fully offline, gamepad + touch. 8–12 decisions, 4–6 QTEs, 3 playable girls (Rowan / Morgan / Ellis), 4 ending families × 3 character epilogues.
 
 **Stack (spec §8):** TypeScript + Vite + Phaser 3, DOM/CSS overlay for dialogue/menus, service worker precache, IndexedDB saves. Narrative engine must not import Phaser.
 
@@ -13,7 +13,7 @@ Source assets: [spec v0.3](docs/design/Texas_Fractured_Time_Game_Spec_v0.3.docx)
 **Resolved (31 Oct 2026)**
 - [x] Spec v0.3 is authoritative. `art/reference/ref_style_storyboard.png` is an art-style reference only.
 - [x] Chapter flow follows spec v0.3, with the Declaration shown as a dated flashback card in the Spring 1836 montage.
-- [x] Ending rules and every state variable are locked in [docs/GAME_STATE.md](docs/GAME_STATE.md), the gameplay rules contract. Paradox = Time Ripples ≥ 70.
+- [x] Ending rules and every state variable are locked in [docs/GAME_STATE.md](docs/GAME_STATE.md), the gameplay rules contract. Paradox = Time Ripples ≥ 70. *(Replaced on 2 Dec 2026 by the Stuck ending, see below.)*
 - [x] Art direction, AI prompts and the full art list are in [ART_GUIDE.md](ART_GUIDE.md) (56 MVP + 38 optional images).
 - [x] Controller: a standard Bluetooth **Xbox Wireless** or **PlayStation DualShock 4 / DualSense** controller instead of an arcade encoder. Safari maps both to the Gamepad API "standard" layout. Show Xbox A/B/X/Y glyphs by default, and PlayStation shapes when `gamepad.id` matches DualShock/DualSense. Touch stays as the fallback.
 
@@ -26,6 +26,24 @@ Source assets: [spec v0.3](docs/design/Texas_Fractured_Time_Game_Spec_v0.3.docx)
 - [x] **Jonah full body (C-01) redone.** The old `c01_jonah_body.png` was a copy of his expression sheet. The new one was generated with his approved expression sheet as the reference.
 
 - [x] **Technical docs written:** [spec](docs/tech/TECH_SPEC.md), [architecture](docs/tech/ARCHITECTURE.md), [implementation plan](docs/tech/IMPLEMENTATION_PLAN.md) and the agent brief in [CLAUDE.md](CLAUDE.md). Where this checklist and the plan differ, the plan wins.
+
+**Resolved (2 Dec 2026, shorter game, decided by the student designer)**
+- [x] **Two parts with a checkpoint after the Alamo.** Time Ripples under 40 → choose **End here** (new Home Early ending) or **Keep going** (Part 2). 40 or more → End here only. The checkpoint is a save point, so Part 2 can be played another day.
+- [x] **Stuck ending replaces Paradox.** Too many Time Ripples → time snags, you're stuck. The rest of the history plays as cards so the player still learns it, then back to the home screen for the next player. No replaying the chapter.
+- [x] **Part 2 keeps risks:** a lower Time Ripples limit (Part 1: 60, Part 2: 55; warnings at 40 and 50), and Stranded stays.
+- [x] **Cuts:** shorter tutorial (same characters and intro), about 25% fewer words, Béxar a bit shorter, camp and San Jacinto joined into one chapter, bird puzzle and lever puzzle cut, Runaway Scrape is one scene with one challenge (Lucy and Isaac kept).
+- [x] **Kept unchanged:** the ink puzzle in Béxar and the red-cabbage tutorial puzzle.
+- Applied in GAME_STATE.md (design lock v3), the script, the tech docs and `tools/script_wordcount.py`.
+
+**Needs a person (from the 2 Dec changes)**
+- [ ] 🧑 Read the v3 script, especially the new scenes in `docs/script/08_endings.md` (checkpoint, Home Early, Stuck) and the history cards in `09`.
+- [ ] 🧑 Yes or no to **story invention 7** (Dr. Vega can bring you home early after the Alamo).
+- [ ] 🧑 Science teacher: there is no biology moment now (6 chemistry + 1 physics). OK?
+- [ ] 🧑 History teacher: check the trimmed history lines (Goliad/Francita Alavez wording in 05, the San Jacinto battle card in 07, the new San Jacinto history card in 09).
+- [ ] Do we still need the separate demo mode, now that the short game is about 14 minutes?
+- [ ] Small script questions found while trimming: Gonzales is "Buenos días" but the choices happen in the evening; Rowan names Gonzales before reaching it (P0_LAB); the ink-puzzle helper is "WATER BOY" then "WATER SELLER".
+- [ ] Art no longer used: `x04_end_paradox` and the leaf icon `u10_icon_biology` (keep the files; an optional new Stuck ending card could replace x04).
+- [ ] Play it with a timer to check the 14 / 22–27 minute estimates.
 
 **Still open**
 - [ ] Where to host the game (default: GitHub Pages from this repository).
@@ -118,7 +136,7 @@ Follow the v0.3 flow: Title → Select → Tutorial → Fracture → Gonzales �
 - [ ] **Historical montage, Mar 1836:** Declaration (dated flashback card), Goliad (aftermath), Runaway Scrape; one pivotal civilian choice + river-crossing QTE; Morgan-specific wagon option
 - [ ] **C5 Road to San Jacinto:** knowledge claim (credible / doubted / exposed); recon stealth QTE; Ellis-specific talk-past-guard option
 - [ ] **C6 Eighteen Minutes, Apr 21 1836:** companion choice (help / leave / hide & activate / give device); multi-stage extraction QTE
-- [ ] **Endings:** Observer / Protector / Stranded / Paradox illustrated cards + 12 character epilogue lines
+- [ ] **Endings:** Stuck / Home Early / Observer / Protector / Stranded cards + 15 character epilogue lines (Home Early reuses `x01_end_observer`; Stuck uses the scene picture with an effect)
 - [ ] **Science puzzles** (critical requirement): 6 chemistry + 3 biology/physics, per GAME_STATE.md §5b, each with a Science Notebook card labeled "Known in 1836?"; science cue icons (flask / leaf / lever)
 - [ ] Science moments use the exact player text, hints and accessibility rules in GAME_STATE.md §5c (grade 5–6 reading level, 2 tries, lab hints, read-aloud, "Try it with an adult")
 - [ ] Science teacher review of every Science Notebook card (accuracy, grade level, safety wording)

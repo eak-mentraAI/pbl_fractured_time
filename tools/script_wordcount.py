@@ -13,15 +13,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "docs" / "script"
-CAPS = {"00": 210, "01": 190, "02": 310, "03": 310, "04": 480, "05": 530, "06": 300, "07": 270, "08": 230}
+# v3 caps (2 Dec 2026, shorter game): about 25% under the v2 counts. 06 (camp) was merged into 07.
+CAPS = {"00": 100, "01": 145, "02": 205, "03": 240, "04": 360, "05": 330, "07": 400, "08": 170}
 NAMES = {"00": "Tutorial", "01": "P0 Fracture", "02": "C1 Gonzales", "03": "C2 Bexar", "04": "C3 Alamo",
-         "05": "Montage (+Rowan)", "06": "S1 Camp", "07": "S2 San Jacinto", "08": "Ending (Protector)"}
+         "05": "Montage (+Rowan)", "07": "San Jacinto (camp+battle)", "08": "Checkpoint+Protector"}
 TRUE = ["gonzales_choice = cannon", "family_trust ≥ 1", "shelter_available", "courier_fate = safe",
         "not confused", "courier_trust ≥ 0", "courier_trust ≥ 1", "intel", "final_choice = help",
         "not interrogated", "montage_choice = wagon or wounded", "companion = courier", "goliad_testimony",
         "courier_plan = leave_alone", "Rowan"]
 SKIP_HEAD = ["Ellis only", "Morgan only", "only after Y", "after X or Y", "only if `suspicion", "skipped after",
-             "demo only", "DEMO_COLD_OPEN", "OBSERVER", "STRANDED", "PARADOX", "RECAP", "Epilogue · Morgan",
+             "demo only", "DEMO_COLD_OPEN", "OBSERVER", "STRANDED", "PARADOX", "STUCK", "HOME EARLY", "HISTORY CARDS", "RECAP", "Epilogue · Morgan",
              "Epilogue · Ellis", "## TITLE", "## SELECT", "### Rowan", "### Morgan", "### Ellis", "### CONFIRM"]
 SPEAK = re.compile(r"^(?P<pre>(\[[^\]]*\]\s*)*)(NARRATION|YOU|LAB ✉|VEGA( ✉)?|COMPANION|[A-ZÁÉ0-9 ]{2,})( \([a-z]+\))?:\s*(?P<t>.+)$")
 
@@ -51,10 +52,17 @@ def cond_ok(pre):
 
 def count(path, show=False):
     total, skip_sec, mode, taken_opt, taken_sub, alt_run = 0, False, "open", False, False, False
+    h2 = ""
+    comp_skip = False  # inside a **Tomás** / **Will** companion block (the counted path has Jonah)
     for raw in path.read_text().split("\n"):
+        if raw.startswith("## ") and path.name.startswith("08"):
+            h2 = raw  # endings file: count only the checkpoint and the Protector ending
         if raw.startswith("#") or raw.startswith("---"):
             skip_sec = any(k in raw for k in SKIP_HEAD) if raw.startswith("#") else skip_sec
+            if path.name.startswith("08") and raw.startswith("#") and not any(k in h2 for k in ("CHECKPOINT", "PROTECTOR")):
+                skip_sec = True
             mode, taken_opt, taken_sub, alt_run = "open", False, False, False
+            comp_skip = False
             continue
         if skip_sec or not raw.strip():
             alt_run = False if not raw.strip() else alt_run
@@ -64,9 +72,11 @@ def count(path, show=False):
         if "▶ CHOICE" in line or "▶ practice choice" in line:
             taken_opt = False
         if line.startswith("**Jonah**"):
-            mode = "open"; continue
+            mode = "open"; comp_skip = False; continue
         if line.startswith("**Tomás**") or line.startswith("**Will**"):
-            mode = "skip"; continue
+            mode = "skip"; comp_skip = True; continue
+        if comp_skip:
+            continue
         if indent == 0 and line.startswith("- "):
             body = line[2:]
             taken_sub = False
@@ -126,11 +136,13 @@ def main():
     grand = cap = 0
     for f in sorted(ROOT.glob("0[0-8]_*.md")):
         k = f.name[:2]
+        if k not in CAPS:
+            continue
         n = count(f)
         grand += n; cap += CAPS[k]
         flag = "" if n <= CAPS[k] else f"  OVER by {n - CAPS[k]}"
         print(f"{NAMES[k]:20} {n:5} / {CAPS[k]}{flag}")
-    print(f"{'TOTAL':20} {grand:5} / {cap}  (judge's cap 2,900 incl. ~120 title/select UI text)")
+    print(f"{'TOTAL':20} {grand:5} / {cap}  (full game; v3 target about 1,950 story words)")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Game State & Branching Rules
 
-**Status:** design lock v2.1 (1 Dec 2026; rules changes RC-1 to RC-10 from `reviews/script_redteam_v2.md` approved and applied), revised after a four-part red-team review (fun, age fit, technical soundness, history and copy accuracy). This doc defines every variable the story engine tracks, every choice, QTE and science puzzle that changes them, and how the ending is picked. Where it differs from the variable table in spec §6, this doc wins. Everything else in spec v0.3 stays authoritative unless §0 says otherwise.
+**Status:** design lock v3 (2 Dec 2026: **shorter game**. Part 1 / checkpoint / Part 2, the Stuck and Home Early endings, the bird and lever puzzles cut, the camp joined to San Jacinto. Decided by the user; see `TODO.md` §0). Before that: v2.1 (1 Dec 2026; rules changes RC-1 to RC-10 from `reviews/script_redteam_v2.md` approved and applied), revised after a four-part red-team review (fun, age fit, technical soundness, history and copy accuracy). This doc defines every variable the story engine tracks, every choice, QTE and science puzzle that changes them, and how the ending is picked. Where it differs from the variable table in spec §6, this doc wins. Everything else in spec v0.3 stays authoritative unless §0 says otherwise.
 
 **Three sources of truth (keep them separate):**
 
@@ -19,16 +19,18 @@ Audience: middle-school players. Rules are kept simple enough that a player can 
 | Topic | Decision |
 |---|---|
 | Source of truth | Spec v0.3 is authoritative except where this table overrides it. `art/reference/ref_style_storyboard.png` is an art-style reference only. |
-| Chapter flow | Title → Select → Tutorial → Fracture → Gonzales → Béxar → Alamo → Spring 1836 Montage (Declaration *as a dated flashback*, Goliad, Runaway Scrape) → San Jacinto (camp + Eighteen Minutes) → Ending. |
-| Paradox rule | One visible meter, **Time Ripples** (`timeline_risk`). It measures **how much future knowledge or technology influences people and events in the past**, not how often you use the device. It only goes up. At 70 or more when you get home → Paradox. Plain rule for players: "you changed too much." See §4. |
-| Ending priority | Stranded > Paradox > Protector > Observer |
+| Chapter flow | **Part 1:** Title → Select → Tutorial → Fracture → Gonzales → Béxar → Alamo → **Checkpoint**. **Part 2** (only if you choose Keep going): Spring 1836 Montage (Declaration *as a dated flashback*, Goliad, Runaway Scrape) → San Jacinto (camp + Eighteen Minutes, one chapter) → Ending. |
+| Two parts *(user decision, 2 Dec 2026)* | After the Alamo, a **checkpoint**. If Time Ripples are under 40 you choose **End here** (the Home Early ending) or **Keep going** (Part 2). At 40 or more, only End here is offered. The checkpoint is also a save point, so Part 2 can be played another day. §5 Checkpoint. |
+| Time Ripples rule | One visible meter, **Time Ripples** (`timeline_risk`). It measures **how much future knowledge or technology influences people and events in the past**, not how often you use the device. It only goes up. **Limit: 60 in Part 1, 55 in Part 2.** Reaching the limit → the **Stuck** ending: time snags, the rest of the history plays as cards, then back to the home screen. Plain rule for players: "you changed too much." See §4. |
+| Ending priority | Stuck (Part 1, at the checkpoint) → Home Early (End here). In Part 2: Stranded > Stuck > Protector > Observer |
+| Target length *(user decision, 2 Dec 2026)* | Short game (Part 1 + an early ending) about **14 min**. Full game about **22–27 min**. |
 | Choice timer | 12 s (the spec maximum). The timer starts only after the question is fully shown **and** any Read-to-me speech has finished. It pauses while the DEVICE, pause or settings screens are open. Timeouts never pick a harmful option (§4). |
 | Timer presets & Classroom mode | The title screen offers **Timers: Normal / Relaxed (off)**. Normal is the default for home play. A **Classroom mode** toggle turns timers off, makes the final escape (S_EXTRACT) succeed automatically and turns on content notes. **Classroom mode is on by default in the class build.** |
 | QTE failure | Never a game over. A failed QTE changes the story or the meters. The final escape gets one free "lab boost" retry if Device Power is 40 or more (§5 S2). |
-| QTE count *(approved exception to spec v0.3's 4–6)* | Typically 5–7 per run, 9 on the busiest path. Every QTE is short, and only S_EXTRACT can change the ending. |
+| QTE count *(approved exception to spec v0.3's 4–6)* | Full game: typically 5–7, 8 on the busiest path. Short game: 3–4. Every QTE is short, and only S_EXTRACT can change the ending. |
 | **Science team** *(user requirement, overrides spec v0.3)* | Rowan, Morgan and Ellis are a team of **student scientists** in a summer research program. The girl you pick is the one the fracture throws into 1835. The other two stay in the present as her lab teammates. An adult, **Dr. Vega, the lab director**, supervises the program. She is heard and seen only as text and voice on the lab screen (no portrait art). |
-| **Chemistry** *(critical requirement)* | Chemistry is a core mechanic, not decoration. Every chapter has a **chemistry puzzle** (§5b) solved with real science that existed in 1836. **Biology and physics moments** add variety, but chemistry stays the core. Each girl has a science specialty, and the journal has a **Science Notebook** next to the history Archive. |
-| Science cues | The girls never carry visible science gear. A glowing **flask** (chemistry), **leaf under a hand lens** (biology) or **lever** (physics) icon shows when a science puzzle is ready (art U-09, U-10, U-11). |
+| **Chemistry** *(critical requirement)* | Chemistry is a core mechanic, not decoration. Every chapter has a **chemistry puzzle** (§5b) solved with real science that existed in 1836. A **physics moment** (flash, then boom) adds variety, but chemistry stays the core. *(v3: the bird puzzle and the lever puzzle were cut to shorten the game, so there is no biology moment now. Their text is kept in §5c, "Cut puzzles".)* Each girl has a science specialty, and the journal has a **Science Notebook** next to the history Archive. |
+| Science cues | The girls never carry visible science gear. A glowing **flask** (chemistry) or **lever** (physics) icon shows when a science puzzle is ready (art U-09, U-11). The **leaf** icon (U-10, biology) is unused since v3. |
 | Choice buttons | Four options map to face buttons A / B / X / Y (Cross / Circle / Square / Triangle on PlayStation). A character-only option *replaces* one slot. Full input map in §5d. |
 
 ### Rule clarifications (locked 1 Dec 2026)
@@ -38,7 +40,7 @@ Audience: middle-school players. Rules are kept simple enough that a player can 
 | Science puzzles are mandatory | When a science cue icon appears, the story waits until the player opens the puzzle. A puzzle can't be skipped. |
 | Ellis and science puzzles | Superseded by v2: see §3 "Tinkerer". Ellis's second try counts as a first try. Recoveries are never used on science puzzles. |
 | QTE numbers | Press counts, window lengths and stage timings live in content data as tunable values. The technical spec proposes starting values; playtesting adjusts them. Modifiers such as "window +1 s" apply to those values. |
-| Interrogation variant | At `suspicion ≥ 70`, S1 opens with Captain Reed's interrogation. It's a dialogue variant only, with no extra effects. The harder knowledge claim is already covered by `C5_CLAIM` option A. |
+| Interrogation variant | At `suspicion ≥ 70`, the San Jacinto camp opens with Captain Reed's interrogation. It's a dialogue variant only, with no extra effects. The harder knowledge claim is already covered by `C5_CLAIM` option A. |
 | Save slots | Three. |
 | Demo order | The demo snapshot is applied **before** `CHEM_BATTERY`, so the battery bonus adds to the `max(current, 40)` floor. |
 
@@ -85,7 +87,7 @@ Real historical figures (Houston, Santa Anna, Travis, delegates) are seen only a
 | `run_mode` | `full \| demo` | set at new game | — | `demo` follows the short path (§5, Demo) |
 | **Meters** | | | | |
 | `suspicion` | int 0–100 | 10 | 👁 **Eyes on You** | At 70+, San Jacinto opens with an interrogation and the knowledge claim gets harder. At 50+, Jonah has heard rumors about you. |
-| `timeline_risk` | int 0–100 | 0 | 🌀 **Time Ripples** | Only goes up. Warnings at 40 and 60 (§4). At 70+ when you return home → Paradox. |
+| `timeline_risk` | int 0–100 | 0 | 🌀 **Time Ripples** | Only goes up. Warnings at 40 and 50 (§4). 40+ at the checkpoint → only End here. Limit 60 in Part 1, 55 in Part 2 → Stuck (§4, §7). |
 | `device_integrity` | int 0–100 | 80 | 🔋 **Device Power** | Under 40: the final escape is harder and the lab can't boost the signal (S2). Nothing special happens at 0. |
 | **Relationships** | | | | |
 | `family_trust` | int −2..+2 | 0 | Trust in the Treviño family (journal) | ≥1 → shelter, their wagon and Tomás's ford in the Scrape, Josefa vouches for you, Tomás can be your companion |
@@ -102,8 +104,9 @@ Real historical figures (Houston, Santa Anna, Travis, delegates) are seen only a
 | `shelter_available` | bool | false | Journal note | Set at the end of Béxar: `family_trust ≥ 1` |
 | `courier_plan` | `unset \| leave_alone \| stay \| leave_together` | `unset` | — | What Jonah **agrees** to do. Set by `C3_COURIER` or its timeout. |
 | `courier_fate` | `unknown \| safe \| injured \| lost` | `unknown` | Journal note / memorial | What **actually happens** to Jonah. Resolved only at C3 exit, after the escape QTE. safe or injured → he can be your companion. `lost` = he chose to stay for the final assault (off-screen, memorial entry). |
+| `checkpoint_choice` | `unset \| end_here \| keep_going` | `unset` | — | Set at `CHECKPOINT` (§5). `keep_going` → Part 2. |
 | `montage_choice` | `unset \| wagon \| wounded \| crossing \| leave` | `unset` | — | Epilogue text |
-| `knowledge_claim` | `unset \| credible \| doubted \| exposed` | `unset` | — | Captain Reed's attitude for the rest of S1 |
+| `knowledge_claim` | `unset \| credible \| doubted \| exposed` | `unset` | — | Captain Reed's attitude for the rest of the camp scenes |
 | `intel` | bool | false | Journal note | Makes the final escape easier; skips S_RECON |
 | **Finale** | | | | |
 | `companion` | `none \| courier \| tomas \| will` | `none` | — | Set at `S1_COMPANION` if offered, otherwise at S2 entry (§5 S2) |
@@ -111,26 +114,26 @@ Real historical figures (Houston, Santa Anna, Travis, delegates) are seen only a
 | `companion_saved` | bool | false | — | Protector gate |
 | `return_window` | bool | false | — | Set true at S2 entry. Set false only by C6 Y. |
 | `extraction_result` | `unset \| success \| fail` | `unset` | — | Stranded gate |
-| `ending` | `unset \| observer \| protector \| stranded \| paradox` | `unset` | Ending card | Set exactly once, by node `S2_RESOLVE_ENDING` (§7) |
+| `ending` | `unset \| observer \| protector \| stranded \| stuck \| home_early` | `unset` | Ending card | Set exactly once, by `CHECKPOINT_RESOLVE`, `C5_RIPPLE_CHECK` or `S2_RESOLVE_ENDING` (§7) |
 | **Archive** | | | | |
 | `historical_records` | set of record IDs | ∅ | Journal "Archive x / 11" | Archive entries, recap, Observer epilogue |
-| `science_notes` | set of note IDs | ∅ | Journal "Science Notebook x / 9" | Unlocked by every science puzzle, **right or wrong**, so you always learn the science |
+| `science_notes` | set of note IDs | ∅ | Journal "Science Notebook x / 7" | Unlocked by every science puzzle, **right or wrong**, so you always learn the science |
 
-Science note IDs (9): chemistry `acids_bases`, `fire_triangle`, `chemical_change`, `sterilization`, `filtration`, `electrochemistry` · physics `simple_machines`, `speed_of_sound` · biology `animal_behavior`.
+Science note IDs (7): chemistry `acids_bases`, `fire_triangle`, `chemical_change`, `sterilization`, `filtration`, `electrochemistry` · physics `speed_of_sound`. *(Cut in v3: `simple_machines`, `animal_behavior`.)*
 
-Record IDs (11): `gonzales`, `gonzales_mexican_view`, `bexar`, `alamo`, `declaration`, `slavery_in_texas`, `goliad`, `goliad_testimony`, `runaway_scrape`, `native_nations`, `san_jacinto`. Required wording for the sensitive ones is in §5e.
+Record IDs (11): `gonzales`, `gonzales_mexican_view`, `bexar`, `alamo`, `declaration`, `slavery_in_texas`, `goliad`, `goliad_testimony`, `runaway_scrape`, `native_nations`, `san_jacinto`. Required wording for the sensitive ones is in §5e. The history cards at an early ending (§5, History cards) also award the records for the history they show.
 
 ### 2b. Engine bookkeeping (saved, not gameplay)
 
 `schemaVersion`, `contentVersion`, `slotId`, `currentNodeId`, `interaction?` `{kind, attempt, hintsShown, eliminated[]}` (so a reload can't reset the two-try limit), `runState`, `visitedNodes[]`, `choiceLog[] {choiceId, optionId, timedOut, atMs}`, `qteLog[] {qteId, attempt, result, usedRecovery, usedLabBoost}`, `puzzleLog[] {puzzleId, answers[], hintsShown, result: correct|ripple|wrong, firstTry, bonusApplied}`, `timestamp`. Sets are stored as sorted arrays so saves are identical for identical play.
 
-Autosave at every node boundary, at chapter exits, on `visibilitychange`, and in a separate **"San Jacinto"** slot at S2 entry (for "Replay from San Jacinto").
+Autosave at every node boundary, at chapter exits, on `visibilitychange`, at the **checkpoint** (so Part 2 can be played another day), and in a separate **"San Jacinto"** slot at San Jacinto entry (for "Replay from San Jacinto").
 
 ### 2c. Profile (shared across save slots)
 
-`tutorialCompleted`, `settings {timerPreset: normal|relaxed, classroomMode, contentNotes, timerMultiplier, holdToConfirm, autoSucceedQte, textSize, highContrast, reducedMotion, volumes{music,sfx,ambience}}`, `controllerMapping`, `seenDialogueIds` (for skip and fast-forward), `endingsSeen[]` (character × ending, 12 slots), `recordsSeen[]`, `notesSeen[]`.
+`tutorialCompleted`, `settings {timerPreset: normal|relaxed, classroomMode, contentNotes, timerMultiplier, holdToConfirm, autoSucceedQte, textSize, highContrast, reducedMotion, volumes{music,sfx,ambience}}`, `controllerMapping`, `seenDialogueIds` (for skip and fast-forward), `endingsSeen[]` (character × ending, 15 slots), `recordsSeen[]`, `notesSeen[]`.
 
-The title screen shows **"Endings x / 12"**. Classroom mode = timers off + S_EXTRACT auto-succeeds + content notes on.
+The title screen shows **"Endings x / 15"**. Classroom mode = timers off + S_EXTRACT auto-succeeds + content notes on.
 
 ---
 
@@ -140,8 +143,8 @@ The title screen shows **"Endings x / 12"**. Classroom mode = timers off + S_EXT
 
 | Character | Specialty | In science puzzles |
 |---|---|---|
-| Rowan | Analytical chemist | **"Run a test first"**: before her first try, one wrong answer is crossed out (set per puzzle as `rowanEliminates`). Bonus on `BIO_BIRDS`. |
-| Morgan | Medical chemist | A **first-try** right answer on `CHEM_WOUNDS`, `CHEM_WATER` or `PHYS_LEVER` gives a bonus. |
+| Rowan | Analytical chemist | **"Run a test first"**: before her first try, one wrong answer is crossed out (set per puzzle as `rowanEliminates`). *(Her old bonus on `BIO_BIRDS` was cut with that puzzle in v3.)* |
+| Morgan | Medical chemist | A **first-try** right answer on `CHEM_WOUNDS` or `CHEM_WATER` gives a bonus. |
 | Ellis | Reaction chemist / inventor | A first-try right answer on `CHEM_INK`, `CHEM_BATTERY` or `PHYS_SOUND` gives a bonus. **Tinkerer:** in any science puzzle, a right answer on her second try still counts as a first try (bonus + ⭐). This doesn't use her recovery. |
 
 **Action advantages:**
@@ -152,13 +155,13 @@ The title screen shows **"Endings x / 12"**. Classroom mode = timers off + S_EXT
 | Morgan | Resilience | Physical QTE windows ×1.25 | Scrape "Lift the wheel yourself" (A variant: a failed C4_WAGON causes no device damage; nothing else changes); San Jacinto "Shield them" (A variant, S_HELP window +1 s) |
 | Ellis | Ingenuity | `recoveries_left = 1` (QTEs only) | Béxar "Send the patrol the wrong way" (replaces **B**); camp "Talk your way past the sentry" (replaces **B**) |
 
-Every girl gets an early and a late moment where her ability visibly changes the story:
+Every girl gets an early and a late moment where her ability visibly changes the story. (Late payoffs are in Part 2. In the short game, each girl still has her own options in Part 1: Rowan at the Alamo, Ellis in Béxar, and Morgan's bonus on `CHEM_WOUNDS`.)
 
 | Character | Early payoff | Late payoff |
 |---|---|---|
 | Rowan | Recognizes Jonah's fear (C3) | Hears the Goliad survivor's testimony (Montage) |
-| Morgan | Frees the wagon at the Runaway Scrape with less risk (Montage) | Shields her companion at San Jacinto (S2) |
-| Ellis | Misdirects the patrol in Béxar (C2) | Talks past the sentry near San Jacinto (S1) |
+| Morgan | Frees the wagon at the Runaway Scrape with less risk (Montage) | Shields her companion at San Jacinto (S) |
+| Ellis | Misdirects the patrol in Béxar (C2) | Talks past the sentry in the San Jacinto camp (S) |
 
 Each payoff shows a small character emblem (deer / horseshoe / fox) so the player notices it.
 
@@ -172,7 +175,12 @@ QTE categories: **stealth** (P0_HIDE, C1_SNEAK, C2_STREETS, S_RECON), **physical
   - Doesn't count: using the device privately (checking it, repairing it, reading your own records), or helping people with ordinary skills and 1836 science.
   - Time Ripples never go down.
   - **Every option that raises Time Ripples shows a 🌀 marker** on its button, in story choices and puzzle answers.
-- **Ripple warnings:** the first time Time Ripples reach 40, the lab says on the compass: *"Your compass is shaking. Time is starting to notice."* At 60: *"Careful! One more big change could break time."*
+- **Ripple warnings:** the first time Time Ripples reach 40, the lab says on the compass: *"Your compass is shaking. Time is starting to notice."* At 50: *"Careful! One more big change could break time."*
+- **Time Ripples limits (v3):**
+  - **Part 1: 60.** Checked once, at `CHECKPOINT_RESOLVE` after the Alamo. (Before the Alamo the most anyone can have is 25, so an earlier check could never fire.)
+  - **At the checkpoint: under 40** → you may choose Keep going. 40–59 → only End here.
+  - **Part 2: 55.** Checked at `C5_RIPPLE_CHECK` (right after the knowledge claim) and at `S2_RESOLVE_ENDING`.
+  - Reaching a limit → the **Stuck** ending (§7). It is never a punishment for a failed QTE alone: every way to reach a limit needs at least one 25-point 🌀 choice (§8).
 - **Science and Time Ripples:** science **known in 1836** is safe to use. Explaining an idea that **hadn't been proven yet** raises Time Ripples like any other future knowledge. Every Science Notebook entry says when the idea was known.
 - **`exposeDevice` macro:** `timeline_risk +15`, `suspicion +10`, `device_exposed = true`.
 - **Timeouts:** a timeout picks a named option (`optionId`), which may be a hidden "hesitate" option with no button. A timeout **never** picks an option that causes a death, abandons someone, lowers trust, raises Time Ripples, or is character-only. If the target option's slot is replaced for this character, the base option's effects still apply.
@@ -192,7 +200,7 @@ Each beat lists its nodes in play order (`→`). The engine follows this order, 
 
 `TUT_INTRO → TUT_CONTROLS → CHEM_INDICATOR → TUT_FIELD_RULE → P0`
 
-Your two teammates and Dr. Vega's voice teach movement, choices, one practice QTE, the science cue, **Field Rule #1 and Time Ripples** (showing the compass screen), and **"if the timer runs out, you hesitate."** Skippable on replay. Science note `acids_bases`.
+Your two teammates and Dr. Vega's voice teach movement, choices, one practice QTE, the science cue, **Field Rule #1 and Time Ripples** (showing the compass screen), and **"if the timer runs out, you hesitate."** Skippable on replay. Science note `acids_bases`. **v3: kept, but shorter.** Same characters, intro, puzzle and order; fewer words (script cap about 100 words).
 
 ### P0 — The Fracture (modern San Antonio → 1835)
 
@@ -294,21 +302,51 @@ The choice sets only what Jonah **agrees** to (`courier_plan`). His real fate is
 | `leave_together` | `safe` | `injured` (he's hurt covering your escape) |
 | `stay` | `lost` | `lost` |
 
-Then: records += `alamo`. If `courier_fate=lost`, the journal adds a memorial: *"Jonah stayed. He was 16. We remember him."*
+Then: records += `alamo`. If `courier_fate=lost`, the journal adds a memorial: *"Jonah stayed. He was 16. We remember him."* Then → `CHECKPOINT_RESOLVE`.
 
-### M — Spring 1836 Montage
+### Checkpoint — End of Part 1 *(v3)*
+
+`CHECKPOINT_RESOLVE → STUCK or CHECKPOINT → HOME_EARLY or Part 2`
+
+On a far hill at dawn, March 6, after the Alamo. Autosave.
+
+**`CHECKPOINT_RESOLVE`:** if `timeline_risk ≥ 60` → `ending=stuck` → `STUCK` → `HISTORY_CARDS` → ending screen. Otherwise → `CHECKPOINT`.
+
+**Choice `CHECKPOINT`** "Dr. Vega can bring you home now. Or you can stay and see how it ends." (no timer, ever)
+
+| Btn | Option | Effects |
+|---|---|---|
+| A | End here: go home | `checkpoint_choice=end_here`, `ending=home_early` → `HOME_EARLY` → `HISTORY_CARDS` → ending screen |
+| B | Keep going: Spring 1836 | `checkpoint_choice=keep_going` → Part 2 (`M1`). **Only shown if `timeline_risk < 40`.** If it's hidden, the lab says why: *"Time is too shaky. We have to bring you home now."* |
+
+- **`HOME_EARLY`** *(story invention 7, needs a yes)*: while the compass is steady after the Alamo, Dr. Vega's team can pull you home once, without a recharge. No QTE.
+- **`STUCK`**: time snags around you; the compass spins; the lab can't reach you yet. Hopeful, never "forever".
+
+### History cards *(v3, early endings only)*
+
+`HISTORY_CARDS` shows, in order, the history the player didn't play. Each card is one picture, one date line and two or three lines.
+
+| Card | Shown when | Records awarded |
+|---|---|---|
+| Spring 1836 (Declaration flashback, Goliad, Runaway Scrape) | ending in Part 1 | `declaration`, `slavery_in_texas`, `goliad`, `runaway_scrape` |
+| Houston's Army | ending in Part 1, or Stuck at `C5_RIPPLE_CHECK` | — |
+| San Jacinto | ending in Part 1, or Stuck at `C5_RIPPLE_CHECK` | `san_jacinto` |
+
+Stuck at `S2_RESOLVE_ENDING` shows no cards (you've already seen it all). The cards reuse the demo bridge cards' pictures and wording (script 09). Then the ending screen, then **Back to the home screen** for the next player.
+
+### M — Spring 1836 Montage *(Part 2 starts here)*
 
 **M1 Declaration, card only, shown as a dated flashback:** "Meanwhile — March 2, 1836, Washington-on-the-Brazos." It plays *after* the Alamo chapter, but the card clearly says it happened **four days before** the Alamo fell, while the siege was still going on. Nobody in the scene treats it as fresh news. records += `declaration`, `slavery_in_texas`. Then comes Goliad (Mar 27). The Runaway Scrape card is dated "March–April 1836": families had been fleeing since mid-March and were still on the roads in April.
 
 **M2 Goliad (Mar 27), content note → card only, PG-level aftermath:** records += `goliad`. **Rowan only:** "Listen to the hidden survivor" (Yes/No): Yes → records += `goliad_testimony`.
 
-**M3 Runaway Scrape:** `C4_AID → M3_ROAD → PHYS_LEVER (A only) → C4_WAGON (A only) → C4_CROSSING (unless C4_WAGON ✓ or X) → CHEM_WATER → exit`
+**M3 Runaway Scrape** *(v3: one scene, at most one challenge)*: `C4_AID → M3_ROAD → C4_WAGON (A only) or C4_CROSSING (B or Y) → CHEM_WATER → exit`. X has no challenge. *(Cut in v3: `PHYS_LEVER`, and the river crossing after a wagon fail.)*
 
 **Choice `C4_AID`** "Who do you help?" (timeout → B). If `shelter_available`, the stuck wagon belongs to the Treviños.
 
 | Btn | Option | Effects | QTE |
 |---|---|---|---|
-| A | Free the stuck wagon | `montage_choice=wagon` | C4_WAGON; ✓ → the wagon rolls straight across, skip C4_CROSSING |
+| A | Free the stuck wagon | `montage_choice=wagon` | C4_WAGON (then straight across, ✓ or ✗) |
 | A *(Morgan)* | Lift the wheel yourself | same as A, but a failed C4_WAGON causes no device damage | same |
 | B | Help the wounded | `montage_choice=wounded`, supplies −1 (if any), suspicion −5. If `courier_fate=injured`: Jonah is among the wounded, courier_trust +1. | C4_CROSSING |
 | X 🌀 | Find another crossing (use the device's map) | `montage_choice=crossing`, timeline_risk +10. Everyone crosses safely. | none |
@@ -326,14 +364,18 @@ Then: records += `alamo`. If `courier_fate=lost`, the journal adds a memorial: *
 
 Both outcomes are respectful; neither changes a meter that affects the ending. Shown with a short line linking to the `slavery_in_texas` Archive card.
 
-- **QTE `C4_WAGON`**: physical, alternating rhythm, 10 s (+ `qte_mods`). ✓ supplies +1, suspicion −5, family_trust +1 if `shelter_available` · ✗ supplies −1, device_integrity −10 (Morgan: no device damage).
+- **QTE `C4_WAGON`**: physical, alternating rhythm, 10 s. ✓ supplies +1, suspicion −5, family_trust +1 if `shelter_available` · ✗ supplies −1, device_integrity −10 (Morgan: no device damage).
 - **QTE `C4_CROSSING`**: physical, timed press ("step when the current eases"), holding the rope, 5 presses. ✓ supplies +1 · ✗ supplies −1, device_integrity −15.
 
 **Exit:** records += `runaway_scrape`.
 
-### S1 — Houston's Army (camp, mid-April 1836)
+### S — San Jacinto (camp, mid-April 1836 → Eighteen Minutes, Apr 21 1836) *(v3: one chapter)*
 
-`entry → CHEM_BATTERY → C5_CLAIM → BIO_BIRDS → S_RECON (only if intel is still false) → S1_COMPANION (only if offered) → S2`
+`entry → CHEM_BATTERY → C5_CLAIM → C5_RIPPLE_CHECK → S_RECON (only if intel is still false) → S1_COMPANION (only if offered) → S2_ENTRY → BATTLE_CARD → C6_FINAL → S_HELP (A only) → S_EXTRACT (unless Y) → S2_RESOLVE_ENDING`
+
+The camp and the battle are now one chapter with one chapter card. Node IDs keep their old `S1_` / `S2_` names so nothing else has to change. *(Cut in v3: `BIO_BIRDS`.)*
+
+#### In the camp
 
 **Entry:** records += `native_nations`. `suspicion ≥ 70` → **interrogation variant** (Captain Reed questions you before anything else). If `device_exposed`, Reed has heard about the glowing watch (dialogue only).
 
@@ -347,7 +389,9 @@ Both outcomes are respectful; neither changes a meter that affects the ending. S
 | X | Ask about their plans | `knowledge_claim=doubted` |
 | Y 🌀 | Reveal what you know | `knowledge_claim=exposed`, suspicion +20, timeline_risk +25, intel=true (S_RECON is skipped because you already have intel) |
 
-**QTE `S_RECON`** (only if `intel=false`): stealth, move/freeze, 15 s (+ `qte_mods`). ✓ intel=true · ✗ suspicion +10, device_integrity −10.
+**`C5_RIPPLE_CHECK`** *(v3)*: if `timeline_risk ≥ 55` → `ending=stuck` → `STUCK` → `HISTORY_CARDS` (Houston's Army, San Jacinto) → ending screen. Otherwise go on.
+
+**QTE `S_RECON`** (only if `intel=false`): stealth, move/freeze, 15 s. ✓ intel=true · ✗ suspicion +10, device_integrity −10.
 
 **Choice `S1_COMPANION`** (full mode only; offered only if `courier_fate ∈ {safe, injured}` **and** `family_trust ≥ 1`) "Who stays close to you?" (timeout → A)
 
@@ -356,11 +400,9 @@ Both outcomes are respectful; neither changes a meter that affects the ending. S
 | A | Jonah | `companion=courier` |
 | B | Tomás | `companion=tomas` |
 
-### S2 — Eighteen Minutes (San Jacinto, Apr 21 1836)
+#### The battle: Eighteen Minutes
 
-`entry → BATTLE_CARD → C6_FINAL → S_HELP (A only) → S_EXTRACT (unless Y) → S2_RESOLVE_ENDING`
-
-**Entry:**
+**`S2_ENTRY`:**
 - If `companion=none`: `courier` if `courier_fate ∈ {safe, injured}`; else `tomas` if `family_trust ≥ 1`; else `will`.
 - `return_window = true`. Autosave to the "San Jacinto" slot.
 - Battle card: records += `san_jacinto` (wording in §5e).
@@ -388,9 +430,10 @@ Both outcomes are respectful; neither changes a meter that affects the ending. S
 **Order:** `DEMO_COLD_OPEN → P0 → C1 → C3 → BRIDGE_CARDS → DEMO_SNAPSHOT → CHEM_BATTERY → S2`
 
 - **Length:** the demo runs about 13 minutes. Non-essential C1 and C3 narration may be tagged `[full only]` in the script and is left out in demo mode.
+- **v3:** the demo has no checkpoint. After C3, `CHECKPOINT_RESOLVE` still runs: at 60+ the demo ends with Stuck; otherwise it goes on to `BRIDGE_CARDS`. `S2_RESOLVE_ENDING` uses the Part 2 limit (55). Home Early can't happen in the demo. **Open question:** the short game (about 14 min) may make the demo unnecessary. See `TODO.md` §0.
 - **Cold open (~45 s):** uses the tutorial lab scene, without the puzzle. Teammates and Dr. Vega's voice, Field Rule #1, the test trip, the fracture.
 - **Bridge cards:** "Béxar, Dec 1835" (shown as a flashback, since it comes before the Alamo by date), "Spring 1836" (Declaration flashback, Goliad, Runaway Scrape) and "Houston's Army".
-- **Snapshot:** the demo never visits C2, the Montage or S1, so every variable they would set keeps its starting value. The snapshot only does two things:
+- **Snapshot:** the demo never visits C2, the Montage or the camp scenes, so every variable they would set keeps its starting value. The snapshot only does two things:
 
 | Variable | Demo value | Why |
 |---|---|---|
@@ -403,8 +446,8 @@ Result: the companion can only be `courier` (if Jonah left) or `will` (met at P0
 
 ## 5b. Science puzzles (chemistry first)
 
-**How a science puzzle works** (interaction kind `science_puzzle`, with a `discipline` of `chemistry`, `biology` or `physics`)
-- **A required story step.** The flask, leaf or lever icon is a prompt; the story waits until the player opens it. (PHYS_LEVER happens only on the wagon path.)
+**How a science puzzle works** (interaction kind `science_puzzle`, with a `discipline` of `chemistry` or `physics`; `biology` stays in the schema but is unused since v3)
+- **A required story step.** The flask or lever icon is a prompt; the story waits until the player opens it.
 - Three answers on A / B / X. **Y = Hint.** No timer, whatever the timer setting.
 - **Try 1** right → ✓ effect + specialty bonus + ⭐ on the notebook card. Wrong → a friendly "here's why" line and Hint 1, then try 2.
 - **Try 2** right → ✓ effect only (Ellis: counts as try 1). Wrong → the ✗ effect (applied once), then the right answer is shown and explained.
@@ -422,10 +465,8 @@ Result: the companion can only be `courier` (if Jonah left) or `will` (met at P0
 | `CHEM_INK` | C2 Béxar, secret warning to Josefa | B | X | family_trust +1; Josefa reads it and hides you in her house. **Ellis:** suspicion −5 (decoy message) | suspicion +5 | `chemical_change`: heat breaks down the dried juice so it browns before the paper does. *Known in 1836.* |
 | `CHEM_WOUNDS` | C3 Alamo siege, dirty bandages | A | X | suspicion −5. **B 🌀:** same + timeline_risk +10 + courier_trust +1 if `courier_plan ≠ leave_alone`. **Morgan:** courier_trust +1 if `courier_plan ≠ leave_alone` | suspicion +5 | `sterilization`: boiling cleans. *Boiling to clean: known in 1836. Germs cause infection: proven 1860s–1870s.* |
 | `CHEM_WATER` | Montage, muddy river water | X | A | suspicion −5; family_trust +1 if `shelter_available`. **Morgan:** supplies +1 | supplies −1 | `filtration`: sand traps mud, charcoal grabs some chemicals, boiling makes water safer. *Filtering and boiling: known in 1836. Why boiling works (germs): 1860s–1870s.* |
-| `CHEM_BATTERY` | S1 camp, recharge the compass | B | A | device_integrity +25. **Ellis:** +35 instead | if supplies ≥ 1: supplies −1, device_integrity +10 (partial charge); otherwise no change. No retry. | `electrochemistry`: two different metals in salt water make electricity. *Known in 1836* (Volta, 1800, copper and zinc; copper and iron also work, more weakly). |
+| `CHEM_BATTERY` | San Jacinto camp, recharge the compass | B | A | device_integrity +25. **Ellis:** +35 instead | if supplies ≥ 1: supplies −1, device_integrity +10 (partial charge); otherwise no change. No retry. | `electrochemistry`: two different metals in salt water make electricity. *Known in 1836* (Volta, 1800, copper and zinc; copper and iron also work, more weakly). |
 | `PHYS_SOUND` | C3, before the escape | B | X | `qte_mods.C3_ESCAPE.stageDelta = −1`. **Ellis:** suspicion −5 | none | `speed_of_sound`: about 1 mile every 5 seconds; light arrives almost instantly. *Known in 1836.* |
-| `PHYS_LEVER` | Montage, wagon path only | A | B | `qte_mods.C4_WAGON.windowAddMs = 1000`. **Morgan:** 2000 instead | none | `simple_machines`: a long lever lets a small push lift a heavy load. *Known in 1836.* |
-| `BIO_BIRDS` | S1, before recon | X | B | suspicion −5; `qte_mods.S_RECON.windowAddMs = 2000`. **Rowan:** intel=true (recon is skipped) | none | `animal_behavior`: birds give alarm calls, go quiet or fly away when people come near. *Known in 1836.* |
 
 ## 5c. Science moments: what the player sees (middle-school ready)
 
@@ -434,7 +475,7 @@ Result: the companion can only be `courier` (if Jonah left) or `will` (met at P0
 | Rule | What it means |
 |---|---|
 | **Reading level: grades 5–6** | Sentences of 15 words or fewer. Question ≤ 25 words, each answer ≤ 15 words, notebook card ≤ 50 words. Everyday words, no jargon. |
-| **One science word per moment** | Shown in **bold** with a plain definition. All 9 words collect in a **Science Glossary** page. |
+| **One science word per moment** | Shown in **bold** with a plain definition. All 7 words collect in a **Science Glossary** page. |
 | **History Glossary** | Texian: an English-speaking settler in Mexican Texas. · Tejano / Tejana: a Mexican Texan man / woman. · Teniente: Spanish for lieutenant, an army officer. · Béxar: the town we now call San Antonio. · Washington-on-the-Brazos: the town where Texas declared independence. · Siege: when an army surrounds a place so no one can leave safely. · Courier: a rider who carries messages. · Dispatch: an official message. · Ford: a shallow place where people can walk across a river. Each term is underlined on first use; tap to see the meaning. |
 | **Figure it out, don't memorize** | The right answer can be worked out from the picture on screen plus the hints. Wrong answers are real misconceptions, not jokes. |
 | **Picture first** | Each puzzle opens on a picture of the problem (props D-11 to D-17, or the scene). Each answer has a small icon as well as words. |
@@ -445,7 +486,7 @@ Result: the companion can only be `courier` (if Jonah left) or `will` (met at P0
 | **Try it with an adult** | Safe experiments get a small box with an at-home version, with the adult steps spelled out. |
 | **No time pressure** | Science moments are never timed. |
 
-### The nine science moments
+### The seven science moments
 
 Each block has the exact player text. ✓ = correct, ✗ = wrong (with the "here's why" line), 🌀 = correct but raises Time Ripples.
 
@@ -552,7 +593,13 @@ Each block has the exact player text. ✓ = correct, ✗ = wrong (with the "here
 
 ---
 
-#### ⚙️ PHYS_LEVER · Stuck Wagon *(Runaway Scrape)*
+**Teacher check:** before release, a science teacher should confirm each card's accuracy and wording, and map each moment to the class's standards (for example, Texas middle-school TEKS on physical vs. chemical changes, mixtures, energy and waves).
+
+### Cut puzzles (v3, 2 Dec 2026, kept for reference, not in the game)
+
+Cut to make the game shorter. If one comes back, it needs its row in §5b again.
+
+##### ⚙️ PHYS_LEVER · Stuck Wagon *(Runaway Scrape)*
 **Question:** The wagon wheel is stuck deep in mud. It's too heavy to lift. What do you do?
 - **A ✓** Push a long pole under the axle, over a rock, and press down.
 - **B ✗** Push harder on the wheel. → It's still too heavy.
@@ -567,7 +614,7 @@ Each block has the exact player text. ✓ = correct, ✗ = wrong (with the "here
 
 ---
 
-#### 🌿 BIO_BIRDS · Hidden Sentries *(near San Jacinto)*
+##### 🌿 BIO_BIRDS · Hidden Sentries *(near San Jacinto)*
 **Question:** Guards are hiding in the trees. How can you find them without being seen?
 - **A ✗** Follow the loudest sounds. → Loud sounds could be anything. Quiet is a better clue.
 - **B ✗** Listen for snoring. → You'd have to get far too close to hear it.
@@ -579,10 +626,6 @@ Each block has the exact player text. ✓ = correct, ✗ = wrong (with the "here
 **Notebook card:** **Animal behavior**: how animals act. Birds give alarm calls, go quiet or fly away when people come near. Trackers use clues like this to find animals, and people! ✔ *Known in 1836*
 
 **Try it with an adult:** Sit still outside for five minutes and listen. Then walk around. Do the birds change?
-
----
-
-**Teacher check:** before release, a science teacher should confirm each card's accuracy and wording, and map each moment to the class's standards (for example, Texas middle-school TEKS on physical vs. chemical changes, mixtures, energy and waves).
 
 ## 5d. Input contexts and QTE parameters
 
@@ -608,7 +651,7 @@ These records must use this wording (or a teacher-approved edit). All are labele
 - **`bexar`** adds: "Tejanos fought on both sides. Juan Seguín rode out of the Alamo carrying a call for help, and his Tejano company later fought at San Jacinto. Other Tejanos sided with Mexico."
 - **`slavery_in_texas`** (awarded at M1): "Mexico moved to end slavery in 1829. Many Anglo settlers in Texas held enslaved people and wanted to keep slavery. The 1836 Texas Constitution protected it. In the Runaway Scrape, many enslaved people were forced east. Some escaped toward the Mexican army, hoping for freedom. Historians still debate how much slavery caused the revolution."
 - **`goliad`** adds: "Some Mexicans risked their lives to save prisoners. Francita Alavez, later called the 'Angel of Goliad,' helped hide some. A few Mexican officers helped too."
-- **`native_nations`** (awarded at S1): "Comanche, Cherokee, Karankawa, Tonkawa, Lipan Apache and other nations lived in Texas. In 1836 Sam Houston signed a treaty with the Cherokee. The Texas Senate never approved it. In 1839, Texas forced the Cherokee out."
+- **`native_nations`** (awarded at the San Jacinto camp, Part 2 only): "Comanche, Cherokee, Karankawa, Tonkawa, Lipan Apache and other nations lived in Texas. In 1836 Sam Houston signed a treaty with the Cherokee. The Texas Senate never approved it. In 1839, Texas forced the Cherokee out."
 - **`san_jacinto`** adds: "The battle lasted about 18 minutes. Afterward, Texian soldiers killed many Mexican soldiers who were trying to surrender or escape. Shouts of 'Remember the Alamo!' and anger over Goliad made the killing worse."
 
 ---
@@ -619,36 +662,37 @@ To be generated from content data (§11.11). Until then, this hand-made version:
 
 W = written, R = read (condition or callback), — = untouched
 
-| Variable | Tut | P0 | C1 | C2 | C3 | Montage | S1 | S2 | Ending | Demo snap |
+| Variable | Tut | P0 | C1 | C2 | C3 | Checkpoint | Montage | S (camp + battle) | Ending | Demo snap |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `run_mode` | — | — | R | — | R | — | R | — | — | — |
+| `run_mode` | — | — | R | — | R | R | — | R | — | — |
 | `character_id` | — | R | R | R | R | R | R | R | R | — |
-| `suspicion` | — | W | W | W | R W | W | R W | W | — | — |
-| `timeline_risk` | — | W | — | — | W | W | W | W | **R** | — |
-| `device_integrity` | — | — | W | W | W | W | W | R W | — | W |
-| `family_trust` | — | — | — | R W | — | R W | R W | R | — | — |
-| `courier_trust` | — | — | — | — | R W | W | — | — | R | — |
-| `supplies` | — | — | W | W | — | R W | R W | — | — | — |
-| `recoveries_left` | — | R W | R W | R W | R W | — | R W | R W | R | — |
-| `qte_mods` | — | — | W R | — | W R | W R | W R | — | — | — |
-| `cover_identity` | — | W | R | — | — | — | R | — | — | — |
-| `device_exposed` | — | W | R | — | — | — | R | W | — | — |
+| `suspicion` | — | W | W | W | R W | — | W | R W | — | — |
+| `timeline_risk` | — | W | — | — | W | **R** | W | W | **R** | — |
+| `device_integrity` | — | — | W | W | W | — | W | R W | — | W |
+| `family_trust` | — | — | — | R W | — | — | R W | R W | — | — |
+| `courier_trust` | — | — | — | — | R W | — | W | — | R | — |
+| `supplies` | — | — | W | W | — | — | R W | R W | — | — |
+| `recoveries_left` | — | R W | R W | R W | R W | — | — | R W | R | — |
+| `qte_mods` | — | — | W R | — | W R | — | — | — | — | — |
+| `cover_identity` | — | W | R | — | — | — | — | R | — | — |
+| `device_exposed` | — | W | R | — | — | — | — | R W | — | — |
 | `gonzales_choice` | — | — | W R | R | R | — | — | — | — | — |
 | `bexar_choice` | — | — | — | W | — | — | — | — | R | — |
-| `shelter_available` | — | — | — | W | — | R | — | — | — | — |
+| `shelter_available` | — | — | — | W | — | — | R | — | — | — |
 | `courier_plan` | — | — | — | — | W R | — | — | — | — | — |
-| `courier_fate` | — | — | — | — | W | R | R | R | R | — |
-| `montage_choice` | — | — | — | — | — | W | — | — | R | — |
-| `knowledge_claim` | — | — | — | — | — | — | W R | — | — | — |
-| `intel` | — | — | — | — | — | — | W R | R | — | — |
-| `companion` | — | — | — | — | — | — | W | R W | R | — |
-| `final_choice` | — | — | — | — | — | — | — | W R | R | — |
+| `courier_fate` | — | — | — | — | W | — | R | R | R | — |
+| `checkpoint_choice` | — | — | — | — | — | W | — | — | R | — |
+| `montage_choice` | — | — | — | — | — | — | W | — | R | — |
+| `knowledge_claim` | — | — | — | — | — | — | — | R W | — | — |
+| `intel` | — | — | — | — | — | — | — | R W | — | — |
+| `companion` | — | — | — | — | — | — | — | R W | R | — |
+| `final_choice` | — | — | — | — | — | — | — | R W | R | — |
 | `companion_saved` | — | — | — | — | — | — | — | W | **R** | — |
-| `return_window` | — | — | — | — | — | — | — | W R | — | — |
+| `return_window` | — | — | — | — | — | — | — | R W | — | — |
 | `extraction_result` | — | — | — | — | — | — | — | W | **R** | — |
-| `ending` | — | — | — | — | — | — | — | W | R | — |
+| `ending` | — | — | — | — | — | W | — | W | R | — |
 | `historical_records` | — | — | W | W | W | W | W | W | R | W |
-| `science_notes` | W | — | W | W | W | W | W | — | R | — |
+| `science_notes` | W | — | W | W | W | — | W | W | R | — |
 
 Delayed callbacks (spec: "every decision has a traceable consequence"):
 
@@ -658,7 +702,7 @@ Delayed callbacks (spec: "every decision has a traceable consequence"):
 | Gonzales role | Ortiz's path (sneak bonus); Béxar entry; Jonah at the Alamo |
 | Béxar family | Scrape wagon and Tomás's ford; Josefa vouches; Tomás as companion |
 | Jonah's letter | Whether he'll ride out alone |
-| Alamo courier | Seen on the Scrape road or among the wounded; S1 companion pick; memorial |
+| Alamo courier | Seen on the Scrape road or among the wounded; companion pick at camp; memorial; Home Early epilogue |
 | Scrape aid | Supplies; family trust |
 | Knowledge claim | Intel → easier escape, skips recon; Time Ripples |
 | Final choice | Ending family |
@@ -667,57 +711,76 @@ Delayed callbacks (spec: "every decision has a traceable consequence"):
 
 ## 7. Endings
 
-`S2_RESOLVE_ENDING` checks in this order (first match wins):
+There are **five endings** *(v3)*. Two can happen at the end of Part 1, four at the end of Part 2 (Stuck can happen in both).
 
-1. **Stranded**: `extraction_result ≠ success` (failed escape after all retries, or C6 Y). Copy: *"The window flickers shut. But the compass still blinks. Dr. Vega and your team are locking on. To be continued…"* If C6 Y, the recap adds: *"You chose to help instead of escape. Your team is coming for you."* Stranded always ends on a rescue in progress, never "forever".
-2. **Paradox**: `timeline_risk ≥ 70`. Recap: *"You changed too much. Time noticed."* Then it lists **every Time Ripples source** from `choiceLog`, `puzzleLog` and `qteLog`.
-3. **Protector**: `companion_saved = true`
-4. **Observer**: otherwise
+**Who sets `ending`** (exactly once per run, at the first of these the run reaches):
 
-**All recaps** add: *"You helped with science people already knew in 1836:"* followed by the puzzles answered right on the first try, leaving out 🌀 answers and the tutorial puzzle. Ending screen buttons: **Replay from San Jacinto** and **New run**. `endingsSeen` is updated.
+| Node | When | Checks, in order (first match wins) |
+|---|---|---|
+| `CHECKPOINT_RESOLVE` | after the Alamo | `timeline_risk ≥ 60` → **Stuck**. Otherwise the `CHECKPOINT` choice: End here → **Home Early**; Keep going → Part 2 (no ending yet). |
+| `C5_RIPPLE_CHECK` | after the knowledge claim at camp | `timeline_risk ≥ 55` → **Stuck**. Otherwise go on. |
+| `S2_RESOLVE_ENDING` | after the final escape | 1. **Stranded**: `extraction_result ≠ success`. 2. **Stuck**: `timeline_risk ≥ 55`. 3. **Protector**: `companion_saved = true`. 4. **Observer**: otherwise. |
 
-**Team reunion:** Observer and Protector end with the team and Dr. Vega back together in the lab. In Stranded, Dr. Vega and the teammates are still working on the window (hopeful). In Paradox, they're there but something about them is subtly different.
+1. **Stuck** *(replaces Paradox)*: time snags. The compass spins, the same moment seems to repeat, and the lab can't reach you yet. Then the history you missed plays as cards (§5, History cards), so you still learn how it ends. Recap: *"You changed too much. Time snagged, and you got stuck."* Then it lists **every Time Ripples source** from `choiceLog`, `puzzleLog` and `qteLog`. Dr. Vega and your team are still working to bring you home: hopeful, never "forever".
+2. **Home Early** *(new)*: you chose End here at the checkpoint. Dr. Vega's team pulls you home while the compass is steady. History cards show what happened next. Recap: *"You made it home. But Texas's story wasn't over yet…"* and an invitation to play Part 2 another time.
+3. **Stranded**: `extraction_result ≠ success` (failed escape after all retries, or C6 Y). Copy: *"The window flickers shut. But the compass still blinks. Dr. Vega and your team are locking on. To be continued…"* If C6 Y, the recap adds: *"You chose to help instead of escape. Your team is coming for you."* Stranded always ends on a rescue in progress, never "forever".
+4. **Protector**: `companion_saved = true`
+5. **Observer**: otherwise
 
-**Character epilogue** (one line or card per character × ending = 12):
+**All recaps** add: *"You helped with science people already knew in 1836:"* followed by the puzzles answered right on the first try, leaving out 🌀 answers and the tutorial puzzle. `endingsSeen` is updated.
+
+**Ending screen buttons:**
+- Stuck and Home Early: **Back to the home screen** (so the next player can start).
+- Home Early also says the checkpoint autosave (made *before* the choice) is kept. Loading it later puts the player back at the checkpoint, where they can choose Keep going (if Time Ripples are under 40).
+- Part 2 endings: **Replay from San Jacinto** and **Back to the home screen**.
+
+**Team reunion:** Home Early, Observer and Protector end with the team and Dr. Vega back together in the lab. In Stranded and Stuck, Dr. Vega and the teammates are still working to reach you (hopeful).
+
+**Character epilogue** (one line or card per character × ending = 15):
 - Rowan: what she noticed (uses `goliad_testimony`, `courier_trust`)
 - Morgan: whom she protected (uses `companion`, `bexar_choice`, `montage_choice`)
 - Ellis: what she outsmarted (uses `bexar_choice=misdirect`, the S_TRICK result, `final_choice`)
+- In Part 1 endings, epilogues use only what Part 1 set (`bexar_choice`, `courier_fate`, `courier_trust`, `gonzales_choice`).
 
-## 8. Balance check (current numbers)
+## 8. Balance check (current numbers, v3)
 
 **Time Ripples sources:** P0 truth 25 · P0_HIDE ✗ 15 (can't happen with truth, which skips the hide) · C3 B warn 25 · CHEM_WOUNDS B 10 · M3 X map 10 (not offered when Tomás's ford replaces X) · C5 Y reveal 25 (full only) · C6 X hide 15.
 
 | Check | Result |
 |---|---|
-| Time Ripples max (full) | 25 + 25 + 10 + 10 + 25 + 15 = 110 → clamped 100 |
-| Paradox, full mode | truth + warn + reveal = 75 (margin 5), available to all 3 characters (Rowan keeps B warn; Ellis keeps Y reveal) |
-| Paradox, demo | truth + warn + wounds 🌀 + hide = 75 (margin 5). Without truth the demo tops out at 65. |
-| Without any 25-point act | max 15 + 10 + 10 + 15 = 50, so no accidental Paradox. Every ripple option shows 🌀. |
+| Part 1 most possible | truth + warn + wounds 🌀 = 60. Without truth: 15 + 25 + 10 = 50. Before the Alamo: 25 at most. |
+| Stuck at the checkpoint (≥ 60) | Only truth + warn + wounds 🌀 = 60 (margin 0: exactly at the limit). Open to all 3 characters (Rowan keeps B warn; Rowan's crossed-out wounds answer is X, so B 🌀 stays). Needs two 25-point 🌀 choices. |
+| Keep going offered (< 40) | Yes for 0, 10, 15, 25, 35. No for 40, 50 (truth + warn, or warn + wounds + hide ✗). |
+| Stuck at `C5_RIPPLE_CHECK` (≥ 55) | e.g. truth + wounds + reveal = 60 (margin 5, works with or without Tomás's ford). Needs the reveal (25). |
+| Stuck at the end (≥ 55) | e.g. truth + reveal + hide = 65. |
+| Without any 25-point choice | Part 1 max 25 (hide ✗ + wounds); full game max 25 + 10 + 15 = 50, under 55. **So nobody gets stuck by accident, or from a failed QTE alone.** Every ripple option shows 🌀. |
 | Device Power | Start 80. Lowest ≈ 0 only with many failures plus Hide; **no rule reads 0**. Under 40 is what matters. Highest 100. |
 | Escape difficulty | 1–4 (hardest: help ✗ or hide, power < 40, no intel) |
-| Endings per character | Stranded via C6 Y always; Paradox as above; Protector via A ✓ or X; Observer via B. All 4 reachable for all 3 characters in full and demo, including with Classroom mode (Stranded via Y). Must be confirmed by automated tests. |
+| Endings per character | Full: Stuck (checkpoint or Part 2, as above); Home Early via End here; Stranded via C6 Y always; Protector via A ✓ or X; Observer via B. All 5 reachable for all 3 characters, including with Classroom mode (Stranded via Y). Demo: all except Home Early. Must be confirmed by automated tests. |
 
-**Decisions per run:** 9 (P0, C1, C2, C3_LETTER, C3, M3, M3_ROAD, C5, C6), +1 for Rowan (Goliad), +1 when S1_COMPANION is offered = **9–11** (spec 8–12). Plus 5 chemistry puzzles (6 with the tutorial) and 2–3 biology/physics moments. Demo: 5 decisions, 3 chemistry puzzles, 1 physics moment.
+**Decisions per run:** short game 6 (P0, C1, C2, C3_LETTER, C3, CHECKPOINT). Full game 10 (+ M3, M3_ROAD, C5, C6), +1 for Rowan (Goliad), +1 when S1_COMPANION is offered = **10–12** (spec 8–12). The short game is below the spec's 8 on purpose (user decision, 2 Dec 2026).
 
-**QTEs per run:** range 3–9 (Ellis up to 10), typically 5–7. Demo 2–5. (Approved exception to spec, §0.)
+**Science per run:** short game 3 chemistry puzzles (4 with the tutorial) + 1 physics. Full game 5 chemistry (6 with the tutorial) + 1 physics. Demo: 3 chemistry, 1 physics.
 
-**Demo path (about 13 min, approved exception to the spec's 8–12):** see §5, Demo.
+**QTEs per run:** short game 2–4. Full game range 2–8 (Ellis up to 9), typically 5–7. Demo 2–5. (Approved exception to spec, §0.)
+
+**Length:** short game about 14 min, full game about 22–27 min (estimates until playtested). Demo about 13 min (see §5, Demo).
 
 ## 9. What the player sees (HUD & journal)
 
-- **During play:** the only meter on screen is a small **compass icon** in the corner showing Device Power (art U-12 strong, U-13 when under 40). The science cue (flask, leaf or lever) appears when a science puzzle is ready. Toasts follow the §4 toast rule. Ripple warnings appear at 40 and 60.
+- **During play:** the only meter on screen is a small **compass icon** in the corner showing Device Power (art U-12 strong, U-13 when under 40). The science cue (flask or lever) appears when a science puzzle is ready. Toasts follow the §4 toast rule. Ripple warnings appear at 40 and 50.
 - **Compass screen** (DEVICE in explore, or tap the icon):
   - 👁 Eyes on You: Unnoticed (0–39) · Watched (40–69) · Suspected (70+)
-  - 🌀 Time Ripples: Calm (0–39) · Rippling (40–69) · Breaking (70+)
+  - 🌀 Time Ripples: Calm (0–39) · Rippling (40–49) · Breaking (50+)
   - 🔋 Device Power: %
   - 🎒 Supplies: 0–3 icons
 - **Journal (field notes):**
   - People page (Josefa & Tomás, Jonah: Distrusts / Wary / Neutral / Friendly / Trusts).
   - Archive x / 11 with **Fact** / **Dramatized** labels; Rowan-only slots show "Only Rowan can find this."
-  - Science Notebook x / 9 with ⭐ for first-try answers; Science and History Glossaries.
+  - Science Notebook x / 7 with ⭐ for first-try answers; Science and History Glossaries.
   - Memorial entry if needed.
   - Archive and Notebook also show progress across runs (profile).
-- **End recap:** ending card, character epilogue, your key choices, Time Ripples sources (Paradox), "1836 science" list, archive and notebook counts.
+- **End recap:** ending card, character epilogue, your key choices, Time Ripples sources (Stuck), "1836 science" list, archive and notebook counts.
 
 ## 10. Initial state (copy into `src/core/state.ts` later)
 
@@ -740,6 +803,7 @@ export const initialRunState = (characterId: CharacterId, runMode: RunMode = 'fu
   shelter_available: false,
   courier_plan: 'unset',
   courier_fate: 'unknown',
+  checkpoint_choice: 'unset', // 'end_here' | 'keep_going'
   montage_choice: 'unset',
   knowledge_claim: 'unset',
   intel: false,
@@ -759,19 +823,19 @@ export const initialRunState = (characterId: CharacterId, runMode: RunMode = 'fu
 Run on every build against the real content data. **Reachability is proved by playing legal sequences of choices, QTE results and puzzle answers**, never by setting variables by hand.
 
 1. Every choice, timeout, QTE result and puzzle result points at a node that exists.
-2. Every character (Rowan, Morgan, Ellis) can reach all four endings, in full and demo mode.
+2. Every character (Rowan, Morgan, Ellis) can reach all five endings in full mode, and every ending except Home Early in demo mode.
 3. Every ending can be explained from `choiceLog`, `qteLog` and `puzzleLog` (the recap generator produces a reason for each).
-4. No scene references a character or event the player hasn't met, in both full and demo mode (e.g. no Tomás in demo, no Jonah dialogue when `courier_fate=lost`).
-5. No branch produces an impossible state (values in range, `courier_fate` consistent with `courier_plan`, `companion_saved` only if a companion exists, `ending` set exactly once).
+4. No scene references a character or event the player hasn't met, in full, short and demo play (e.g. no Tomás in demo, no Jonah dialogue when `courier_fate=lost`, no Part 2 people in Part 1 epilogues).
+5. No branch produces an impossible state (values in range, `courier_fate` consistent with `courier_plan`, `companion_saved` only if a companion exists, `ending` set exactly once, no Part 2 node after `checkpoint_choice=end_here`, Keep going never offered at 40+).
 6. Every QTE failure leads to a node that lets the story continue.
-7. The full path and the demo path both complete for every character, within the time budget.
+7. The short path, the full path and the demo path all complete for every character, within the time budget.
 8. The story graph (`.dot` / `.svg`) is generated from the same data and attached to the build.
-9. Every full run hits at least 5 chemistry puzzles plus at least 1 biology and 1 physics moment (the demo: at least 3 chemistry and 1 physics), and every puzzle has a Science Notebook note with a "known when" label.
+9. Every full run hits at least 5 chemistry puzzles plus 1 physics moment; every short run at least 3 chemistry plus 1 physics (the demo: at least 3 chemistry and 1 physics). Every puzzle has a Science Notebook note with a "known when" label.
 10. **Readability check** on all science text (§5c limits): word counts per question, answer and card, sentences of 15 words or fewer, and a Flesch-Kincaid grade of 6 or lower. Every unsafe wrong answer carries a ⚠️ line.
 11. The §6 matrix is generated from the data. Every variable is written somewhere and read somewhere.
 12. No timeout targets a character-only option, or one that causes `courier_plan=stay`, a trust loss, a Time Ripples rise or an abandonment.
 13. No C6 option is at least as good as another on every measure (companion saved, escape difficulty, Time Ripples, Device Power).
-14. Paradox has a margin of at least 5 in full and demo mode for each character, by legal play.
-15. Correct-answer slots: at most 4 of 9 in any slot. Every ✗ path is reachable for Morgan and Ellis (Rowan exempt).
+14. Stuck is reachable at the checkpoint, at `C5_RIPPLE_CHECK` and at the end, for each character, by legal play; and **no** legal run reaches a limit without at least one 25-point 🌀 choice.
+15. Correct-answer slots: at most 3 of 7 in any slot (now A 2, B 3, X 2). Every ✗ path is reachable for Morgan and Ellis (Rowan exempt).
 16. Supplies are always ≥ 1 at C2.
 17. **Platform checks (M0, on the real iPad):** speech voice chosen after `voiceschanged`, with a fallback, and the 🔊 button hidden if no voice exists; the first `speak()` happens on a tap; long text is split into sentences; behavior with the silent switch and as an installed home-screen app. Gamepad needs a secure context (HTTPS) and a first button press; Home/Share are excluded; polling continues while DOM overlays are open.

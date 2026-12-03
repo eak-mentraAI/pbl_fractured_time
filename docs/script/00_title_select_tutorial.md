@@ -10,11 +10,11 @@ Rules: GAME_STATE.md §5 "Tutorial" and "Demo".
 
 **Menu:** New Journey · Continue · Field Notes · Settings
 **Toggles:** Timers: **Normal** / **Relaxed (off)** · Classroom mode: **On** / **Off**
-**Progress:** Endings found: x / 12
+**Progress:** Endings found: x / 15
 **Controller prompt:** Press any button to connect your controller.
 **Offline badge:** ✔ Ready to play offline
 
-**New Journey asks:** Full story (about 25 minutes) · Short demo (about 13 minutes)
+**New Journey asks:** Story (about 14 minutes to the checkpoint, about 25 if you keep going) · Short demo (about 13 minutes)
 
 ---
 
@@ -27,7 +27,7 @@ Rules: GAME_STATE.md §5 "Tutorial" and "Demo".
 ### Rowan
 - **Name line:** ROWAN · The Observer 🦌
 - **Age / job:** 13 · Sample analyst
-- **About:** Rowan notices what everyone else misses. She listens first and asks good questions.
+- **About:** Rowan notices what others miss. She listens first and asks good questions.
 - **Science:** Analytical chemist. Before each puzzle, she rules out one wrong answer.
 - **Edge:** More time to hide and sneak.
 - **Quote:** "Wait. Look at that again."
@@ -35,7 +35,7 @@ Rules: GAME_STATE.md §5 "Tutorial" and "Demo".
 ### Morgan
 - **Name line:** MORGAN · The Protector 🐴
 - **Age / job:** 14 · Field medic and safety officer
-- **About:** Morgan walks straight toward trouble if someone needs help. She makes people feel safe.
+- **About:** Morgan heads straight for trouble if someone needs help. She makes people feel safe.
 - **Science:** Medical chemist. Clean water and first aid are her thing.
 - **Edge:** More time on pushing, lifting and holding on.
 - **Quote:** "I've got you. Let's go."
@@ -43,7 +43,7 @@ Rules: GAME_STATE.md §5 "Tutorial" and "Demo".
 ### Ellis
 - **Name line:** ELLIS · The Strategist 🦊
 - **Age / job:** 13 · Device engineer
-- **About:** Ellis always has a plan, and a backup plan. She can think her way out of almost anything.
+- **About:** Ellis always has a plan, and a backup plan.
 - **Science:** Reaction chemist and inventor. Her second try at a puzzle counts like a first.
 - **Edge:** One second chance when a sneak, trick or escape goes wrong.
 - **Quote:** "Okay. New idea."
@@ -63,36 +63,36 @@ Rules: GAME_STATE.md §5 "Tutorial" and "Demo".
 
 **Card:** San Antonio, Texas · Tonight · The Temporal Archaeology Lab
 
-VEGA: Evening, team. Dr. Vega here. I'm running tonight's launch. Your job is to watch and learn.
-T1 (happy): Ten minutes in 1835, then straight home!
-T2 (neutral): You watch. You take samples. You touch nothing.
+VEGA: Evening, team. I'm Dr. Vega, running tonight's launch. Watch and learn.
+T1 (happy): Ten minutes in 1835, then home!
+T2 (neutral): Watch. Take samples. Touch nothing.
 YOU (determined): Watch. Sample. Touch nothing.
-  [R] I'll remember everything I see.
+  [R] I'll remember everything.
   [M] In and out. Nobody hurt.
-  [E] Easy. What could possibly go wrong?
+  [E] Easy. What could go wrong?
 
 ### TUT_CONTROLS
 🖼 p01_research_site
 
-T1 (neutral): Walk to the sample table. Use the stick.
+T1 (neutral): Walk to the sample table.
 **Prompt:** Move with the **left stick** or **D-pad**.
-T2 (neutral): People in 1835 will ask who you are. You'll have a few seconds. Try it. What's our mission called?
+T2 (neutral): People will ask you questions. Answer fast. What's our mission called?
 
 **▶ practice choice** (timer shown, no effects; timeout → hidden "hesitate")
 - **A** Project Witness → T2 (happy): Right. We witness. We don't change things.
 - **B** Project Sandwich → T2 (happy): I wish. Project *Witness*.
-- *(timeout)* → T1 (neutral): You hesitated. That's okay. When time runs out, your girl just hesitates.
+- *(timeout)* → T1 (neutral): Time ran out, so you hesitated. That's okay.
 
-**Tip card:** The bar is your time. If it runs out, you hesitate. Hesitating never hurts anyone.
+**Tip card:** The bar is your time. Run out, and you hesitate. Hesitating never hurts anyone.
 
-T1 (neutral): Last one. The compass needs a steady hand. Follow the arrows.
+T1 (neutral): Now steady the compass. Follow the arrows.
 **▶ practice QTE:** arrow sequence, 3 inputs, cannot fail.
 ✓ T2 (happy): Nice. You're ready.
 
 ### CHEM_INDICATOR
 🖼 p01_research_site · prop card: d13_indicator_jars · 🧪 flask cue (u09_icon_flask)
 
-T1 (neutral): One of these jars got mislabeled. See the glowing flask?
+T1 (neutral): One jar got mislabeled. See the glowing flask?
 **Tip card:** A glowing flask means science can help. Press **X** to open it. Press **Y** for a hint.
 
 **▶ SCIENCE `CHEM_INDICATOR`** (text in GAME_STATE.md §5c)
@@ -100,10 +100,10 @@ T1 (neutral): One of these jars got mislabeled. See the glowing flask?
 ### TUT_FIELD_RULE
 🖼 p01_research_site · prop card: d01_compass_whole
 
-VEGA: Good. Now the rule that matters most. Field Rule Number One.
+VEGA: Good. Now Field Rule Number One.
 T1 (determined): "Only use science people already knew in 1836."
-VEGA: Anything newer could change history. Open the compass. See the swirl? Those are Time Ripples.
-**Tip card:** 🌀 Time Ripples grow when people in the past learn about the future. Too many, and home changes. Choices that cause ripples are marked 🌀.
+VEGA: Newer science could change history. Open the compass. That swirl? Time Ripples.
+**Tip card:** 🌀 Time Ripples grow when people in the past learn about the future. Change too much and time snags — you get stuck. Choices that cause ripples are marked 🌀.
 **Card line:** *Keeping the future secret isn't lying. It protects people's right to make their own choices.*
 T2 (happy): Bring us back a souvenir.
 YOU (happy): Rule One. Only memories.
@@ -119,7 +119,7 @@ YOU (happy): Rule One. Only memories.
 
 VEGA: Dr. Vega here. Launch in one minute. Ten minutes in 1835, then home.
 T1 (determined): Field Rule One: only use science people already knew in 1836.
-T2 (neutral): Tell nobody about the future. That makes 🌀 Time Ripples. Too many, and home changes.
+T2 (neutral): Tell nobody about the future. That makes 🌀 Time Ripples. Change too much and time snags — you get stuck.
 YOU (happy): Watch. Sample. Touch nothing. Got it.
 
 → **P0_INTRO**

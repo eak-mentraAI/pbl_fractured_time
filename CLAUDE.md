@@ -7,8 +7,8 @@ A short illustrated history adventure with science puzzles, built for a middle-s
 1. [`docs/tech/IMPLEMENTATION_PLAN.md`](docs/tech/IMPLEMENTATION_PLAN.md) — what to build next and when it's done
 2. [`docs/tech/TECH_SPEC.md`](docs/tech/TECH_SPEC.md) — required behaviour
 3. [`docs/tech/ARCHITECTURE.md`](docs/tech/ARCHITECTURE.md) — code structure and types
-4. [`docs/GAME_STATE.md`](docs/GAME_STATE.md) — the gameplay rules contract (design lock v2)
-5. [`docs/script/`](docs/script/README.md) — dialogue and the picture for each beat (second draft, matched to rules v2; the rules win where they differ)
+4. [`docs/GAME_STATE.md`](docs/GAME_STATE.md) — the gameplay rules contract (design lock v3: shorter game, two parts)
+5. [`docs/script/`](docs/script/README.md) — dialogue and the picture for each beat (v3 shorter-game pass, matched to rules v3; the rules win where they differ)
 
 ## Which document wins
 

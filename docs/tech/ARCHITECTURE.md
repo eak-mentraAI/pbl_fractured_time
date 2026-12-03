@@ -42,7 +42,7 @@ src/
     dsl.ts            small helpers so chapters read like the script: say(), narrate(), lab(), when()
     characters.ts     CharacterCatalog: advantages, specialties, emblem, portraits
     chapters/         00_tutorial.ts 01_fracture.ts … 07_san_jacinto.ts 08_endings.ts
-    science.ts        the 9 puzzles (text copied exactly from GAME_STATE.md §5c)
+    science.ts        the 7 puzzles (text copied exactly from GAME_STATE.md §5c)
     qte.ts            QTE specs and starting numbers (TECH_SPEC §8)
     journal.ts        archive records, people page, glossary, toasts, system text
     index.ts          assembles and freezes the ContentPack; exports contentVersion
@@ -115,7 +115,7 @@ type Node =
                        onSuccess: Branch; onFail: Branch }
   | { kind: 'science'; id; chapter; stage: StageSpec; puzzleId: PuzzleId; leadIn?: Line[];
                        onCorrect: Branch; onRipple?: Branch; onWrong: Branch }
-  | { kind: 'resolve'; id; chapter; compute: ResolveId; next: Next }  // courier_fate, shelter, companion, window, demo snapshot, ending
+  | { kind: 'resolve'; id; chapter; compute: ResolveId; next: Next }  // courier_fate, shelter, companion, window, demo snapshot, ripple checks, ending
   | { kind: 'ending';  id; chapter; ending: EndingId; stage: StageSpec; lines: Line[]; next: Next };
 
 type Branch = { effects?: Effect[]; lines?: Line[]; to: Next };

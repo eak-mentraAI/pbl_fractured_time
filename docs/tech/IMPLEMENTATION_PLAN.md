@@ -85,22 +85,22 @@ Slots, profile, autosave, atomic write, backup, export/import, migrations scaffo
 
 ## M2 — Narrative alpha (whole game playable)
 
-### WP-10 Content: C2, C3, Montage, S1, S2
-Transcribe `docs/script/03`–`07`. Includes `C3_LETTER`, `M3_ROAD` (Lucy and Isaac), `S1_COMPANION`, content notes, and the §5e archive wording. Resolve nodes for `shelter_available`, `courier_fate`, `companion`, `return_window`. San Jacinto autosave slot.
+### WP-10 Content: C2, C3, checkpoint, Montage, San Jacinto
+Transcribe `docs/script/03`–`05`, `07` and the checkpoint in `08`. Includes `C3_LETTER`, the `CHECKPOINT` choice and checkpoint autosave, `M3_ROAD` (Lucy and Isaac), `S1_COMPANION`, content notes, and the §5e archive wording. Resolve nodes for `shelter_available`, `courier_fate`, `companion`, `return_window`, `CHECKPOINT_RESOLVE`, `C5_RIPPLE_CHECK`. San Jacinto autosave slot.
 **Done when** GAME_STATE §11 checks 1–16 and TECH_SPEC T1–T5 pass for the full path.
 
 ### WP-11 Endings and recap
-`08_endings.md`: four endings, team scenes with Dr. Vega, 12 epilogues with their variants, recap builder (key choices, Time Ripples sources, "1836 science" list), Replay from San Jacinto, `endingsSeen`.
+`08_endings.md`: five endings (Stuck, Home Early, Stranded, Protector, Observer), history cards (09), team scenes with Dr. Vega, 15 epilogues with their variants, recap builder (key choices, Time Ripples sources, "1836 science" list), Back to the home screen, Replay from San Jacinto, `endingsSeen`.
 **Done when**
-- The walker proves all four endings for all three characters, with Classroom mode on and off.
+- The walker proves all five endings for all three characters, with Classroom mode on and off, and Stuck at each of its three check points.
 - Every reachable end state produces a recap reason and at least one epilogue line.
 
 ### WP-12 Demo mode
 Mode picker, cold open, bridge cards, snapshot, `CHEM_BATTERY` → S2.
-**Done when** the walker proves the demo path for all three characters, never enters C2, Montage or other S1 nodes, and reaches all four endings.
+**Done when** the walker proves the demo path for all three characters, never enters C2, Montage or other camp nodes, and reaches every ending except Home Early.
 
 ### WP-13 Compass screen, Field Notes, Pause, Settings
-People, Archive x / 11 with Fact / Dramatized labels, Science Notebook with ⭐, Science and History Glossaries, memorial page, cross-run progress, Endings x / 12.
+People, Archive x / 11 with Fact / Dramatized labels, Science Notebook x / 7 with ⭐, Science and History Glossaries, memorial page, cross-run progress, Endings x / 15.
 **Done when** every record and note unlocked in a run appears with its text, and every setting in TECH_SPEC §14 takes effect immediately.
 
 ### WP-14 Graph and script export

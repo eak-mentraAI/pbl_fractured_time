@@ -24,7 +24,7 @@ This spec does not repeat rules. Where it names a rule, GAME_STATE.md has the de
 
 | | |
 |---|---|
-| What | A 20–30 minute illustrated choice-and-QTE adventure with 9 science puzzles, 3 playable characters, 4 endings (12 character × ending slots). A demo mode of about 13 minutes. |
+| What | An illustrated choice-and-QTE adventure in two parts: a short game of about 14 minutes (to the checkpoint after the Alamo) and a full game of about 22–27 minutes. 7 science puzzles, 3 playable characters, 5 endings (15 character × ending slots). A demo mode of about 13 minutes. |
 | Where | Installed PWA on iPad Safari, landscape, **fully offline after install**. Also runs in desktop Chrome, Safari and Firefox. |
 | Input | Bluetooth Xbox or PlayStation controller, touch, keyboard. All three can finish the game. |
 | Backend | None. Static files over HTTPS. No analytics, no remote fonts, no network calls at runtime. |
@@ -66,15 +66,16 @@ Install the latest stable release of each at setup and pin exact versions in the
 ## 5. Game flow
 
 ```
-Full:  Title → Select → Confirm → Tutorial* → P0 → C1 → C2 → C3 → Montage → S1 → S2 → Ending → Recap
+Story: Title → Select → Confirm → Tutorial* → P0 → C1 → C2 → C3 → Checkpoint ┬→ Home Early or Stuck → History cards → Ending → Recap → Title
+                                                                    └→ Keep going → Montage → S (camp + battle) → Ending → Recap
 Demo:  Title → Select → Confirm → Cold open → P0 → C1 →      C3 → Bridge cards → Snapshot → CHEM_BATTERY → S2 → Ending → Recap
 ```
 \* Tutorial is skippable once `profile.tutorialCompleted` is true.
 
-- **Title screen** shows: New Journey, Continue, Field Notes, Settings, **Timers: Normal / Relaxed**, the **Classroom mode** toggle, **Endings x / 12**, and the offline badge.
-- New Journey asks **Full story** or **Short demo (about 13 minutes)** before character select.
+- **Title screen** shows: New Journey, Continue, Field Notes, Settings, **Timers: Normal / Relaxed**, the **Classroom mode** toggle, **Endings x / 15**, and the offline badge.
+- New Journey asks **Story** or **Short demo (about 13 minutes)** before character select. The checkpoint autosave lets a class play Part 2 another day (**Continue: After the Alamo**).
 - The node order inside each beat is the `→` list at the top of that beat in GAME_STATE.md §5. The engine follows it and the story graph is generated from it.
-- The ending screen offers **Replay from San Jacinto** (loads the San Jacinto autosave) and **New run**.
+- The ending screen offers **Back to the home screen**, plus **Replay from San Jacinto** (loads the San Jacinto autosave) after a Part 2 ending.
 
 ## 6. Rules engine behaviour
 
@@ -95,10 +96,10 @@ GAME_STATE.md is binding. These points say how the engine carries it out.
 13. **🌀 markers.** Every story option and puzzle answer that raises Time Ripples shows a 🌀 on its button. This is derived from the option's effects, not hand-set.
 14. **Option hints.** `C6_FINAL` options show their bracketed one-line hint.
 15. **Toasts** follow GAME_STATE §4: only for relationship changes, any Time Ripples change, a meter crossing a band (Eyes on You at 40 and 70, Device Power at 40), a Field Kit change, or a toast named in §5. Changes inside one scene are added up into one toast. Archive and Notebook unlocks show a journal stamp on the Field Notes button instead. Named toasts in the rules (for example "Teniente Ortiz will remember you.") are authored on the node.
-16. **Ripple warnings.** The first time Time Ripples reach 40, and the first time they reach 60, show the lab lines from GAME_STATE §4 on the compass.
+16. **Ripple warnings.** The first time Time Ripples reach 40, and the first time they reach 50, show the lab lines from GAME_STATE §4 on the compass.
 17. **Content notes** before C3 and M2 when `settings.contentNotes` is on. Buttons are Continue / Skip the hardest part. Skipping hides only lines flagged `hard` (the aftermath narration); choices, puzzles and records stay.
-18. **Resolve nodes** compute `shelter_available`, `courier_fate`, `companion`, `return_window`, the demo snapshot and `ending`. `ending` is set exactly once, by `S2_RESOLVE_ENDING`.
-19. **Classroom mode** = timers off + `S_EXTRACT` auto-succeeds + content notes on. All four endings must stay reachable (Stranded through C6 Y).
+18. **Resolve nodes** compute `shelter_available`, `courier_fate`, `companion`, `return_window`, the demo snapshot and `ending`. `ending` is set exactly once, by the first of `CHECKPOINT_RESOLVE` / the `CHECKPOINT` choice, `C5_RIPPLE_CHECK` or `S2_RESOLVE_ENDING` that the run reaches (Time Ripples limits: 60 in Part 1, 55 in Part 2).
+19. **Classroom mode** = timers off + `S_EXTRACT` auto-succeeds + content notes on. All five endings must stay reachable (Stranded through C6 Y).
 20. **Determinism.** The core has no clock and no randomness. QTE results and puzzle answers are inputs. Sets are stored as sorted arrays so identical play gives identical saves.
 
 ## 7. Input
@@ -156,7 +157,7 @@ Every QTE shows large glyphs, a time bar and a one-line prompt. A 3-2-1 lead-in 
 - **Choices.** Up to four cards in A/B/X/Y positions with glyphs, a shared timer bar, 🌀 markers, bracketed hints where given, and the emblem on character-only options.
 - **Science puzzle.** Picture first, question, three answer cards on A/B/X each with a small icon, Hint on Y, 🔊 on every block, then the notebook card with its "known when" stamp, a ⭐ for a first-try answer, and the optional "Try it with an adult" box. Never timed.
 - **HUD.** One always-visible compass icon in a corner showing Device Power: `u12_hud_compass_strong`, or `u13_hud_compass_low` under 40. The science cue icon when a puzzle is ready. Toasts stack at the top, 3 s each, at most two visible. No other meters during play.
-- **Compass screen, Field Notes** (People, Archive x / 11 with Fact / Dramatized labels and "Only Rowan can find this", Science Notebook x / 9 with ⭐, Science and History Glossaries, memorial), **Pause, Settings, Recap** (key choices, Time Ripples sources for Paradox, the "1836 science" list, counts). Archive and Notebook also show progress across runs from the profile.
+- **Compass screen, Field Notes** (People, Archive x / 11 with Fact / Dramatized labels and "Only Rowan can find this", Science Notebook x / 7 with ⭐, Science and History Glossaries, memorial), **Pause, Settings, Recap** (key choices, Time Ripples sources for Stuck, the "1836 science" list, counts). Archive and Notebook also show progress across runs from the profile.
 - **Icons drawn in code (SVG):** button glyphs, meter icons, answer icons, emblem badges, ⭐ and 🌀 marks, timer bar. Painted art is only for what `art/` already contains.
 
 ## 10. Audio and speech
@@ -236,8 +237,8 @@ All text is real DOM text. Every interactive element is reachable by controller 
 
 - **T1.** Every asset ID, speaker, expression and node ID in content exists.
 - **T2.** Every line of dialogue is at most 28 words.
-- **T3.** Every record (11) and science note (9) can be unlocked and has journal text; the §5e required wording is present.
-- **T4.** The demo path never enters a C2, Montage or S1 node other than `CHEM_BATTERY`.
+- **T3.** Every record (11) and science note (7) can be unlocked and has journal text; the §5e required wording is present.
+- **T4.** The demo path never enters a C2, Montage or camp node other than `CHEM_BATTERY`. The short path (End here or Stuck at the checkpoint) never enters a Part 2 node.
 - **T5.** Every 🌀 marker matches an option whose effects raise Time Ripples, and the reverse.
 
 Reachability is proved by a **breadth-first walk of legal inputs** (every choice option including timeouts, every QTE result, every puzzle answer sequence, recovery yes/no, both modes, all three characters, Classroom mode on and off), de-duplicated on node ID plus run state. Setting variables by hand in these tests is not allowed.

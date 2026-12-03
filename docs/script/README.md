@@ -1,6 +1,6 @@
 # Story Script — second draft
 
-**Status:** v2 pass by Claude, 1 Dec 2026. Matches **GAME_STATE.md design lock v2** and applies the judge's plan in [`../reviews/script_redteam_v2.md`](../reviews/script_redteam_v2.md). **Not yet reviewed by a person.** Edit anything.
+**Status:** v3 shorter-game pass, 2 Dec 2026 (about 25% fewer words, Part 1 / checkpoint / Part 2, new Stuck and Home Early endings, camp joined to San Jacinto, bird and lever puzzles cut). Matches **GAME_STATE.md design lock v3**. Before that: v2 pass by Claude, 1 Dec 2026, which matched design lock v2 and applies the judge's plan in [`../reviews/script_redteam_v2.md`](../reviews/script_redteam_v2.md). **Not yet reviewed by a person.** Edit anything.
 
 This is the words-and-pictures layer on top of the rules in [`../GAME_STATE.md`](../GAME_STATE.md). If the script and the rules ever disagree, the rules win and the script gets fixed.
 
@@ -14,9 +14,8 @@ This is the words-and-pictures layer on top of the rules in [`../GAME_STATE.md`]
 | [03_bexar.md](03_bexar.md) | C2 Road to Béxar | §5 C2 |
 | [04_alamo.md](04_alamo.md) | C3 The Alamo | §5 C3 |
 | [05_montage.md](05_montage.md) | Declaration, Goliad, Runaway Scrape | §5 M |
-| [06_camp.md](06_camp.md) | S1 Houston's Army | §5 S1 |
-| [07_san_jacinto.md](07_san_jacinto.md) | S2 Eighteen Minutes | §5 S2 |
-| [08_endings.md](08_endings.md) | 4 endings, Dr. Vega and the team, 12 epilogues, recap | §7 |
+| [07_san_jacinto.md](07_san_jacinto.md) | S San Jacinto: Houston's camp + Eighteen Minutes (one chapter since v3; `06_camp.md` was merged in) | §5 S |
+| [08_endings.md](08_endings.md) | Checkpoint (end of Part 1), 5 endings, Dr. Vega and the team, 15 epilogues, recap | §5 Checkpoint, §7 |
 | [09_journal_and_ui.md](09_journal_and_ui.md) | Archive, People, toasts, compass, demo bridge cards, system text | §4, §5e, §9, Demo |
 
 ## How to read a scene
@@ -37,7 +36,7 @@ TOAST: Josefa will remember that.          ← pop-up (rule in 09)
 ```
 
 - **`▶ CHOICE`**, **`▶ QTE`** and **`▶ SCIENCE`** blocks point at the matching ID in GAME_STATE.md. Button labels, effects, timeouts and puzzle text are locked there. This script adds what people **say** before and after.
-- Every node ID in the rules' §5 order lines is a heading here. A few extra headings (`C1_ENTRY`, `C1_EXIT`, `P0_LAB`, `C3_RIDE`, `M3_ARRIVE`, `S1_INTERROGATION`…) are entry, exit or lead-in scenes inside the same beat.
+- Every node ID in the rules' §5 order lines is a heading here. A few extra headings (`C1_ENTRY`, `C1_EXIT`, `P0_LAB`, `C3_RIDE`, `S1_INTERROGATION`, `S2_ENTRY`…) are entry, exit or lead-in scenes inside the same beat.
 - `✓` = success line, `✗` = fail line, 🌀 = raises Time Ripples.
 - Meter pop-ups (👁 🔋 🎒) aren't written in the chapters. The game builds them from the rule in 09.
 - Faces you can use: the girls have *neutral, happy, worried, determined*. Jonah: *neutral, hopeful, scared, sad*. Josefa: *neutral, grateful, worried, stern*. Tomás: *neutral, happy, scared, brave*. Will: *neutral, nervous, relieved, brave*. Reed: *stern, doubtful, suspicious, impressed*. Ortiz, Lucy, Isaac and Dr. Vega have no face sheet.
@@ -74,6 +73,7 @@ TOAST: Josefa will remember that.          ← pop-up (rule in 09)
 | 4 | **Your Alamo escape is the night of March 3**, then the compass skips you to a far hill at dawn on March 6. | You never see the assault, and the sound puzzle needs guns firing. |
 | 5 | **The ink note warns Josefa of a house search** for families of Seguín's men; she then hides you. | The rules say she "reads it and hides you" but not what the note says. (The judge's plan suggested "North road is open".) |
 | 6 | **Button Y works through a "safety pulse"** that protects whoever holds the compass and uses nearly all its power. | The rules name the option but not how it works. |
+| 7 | **Home Early** *(v3)*: after the Alamo, while the compass is steady, Dr. Vega's team can pull you home once without a recharge. | Explains the End here choice at the checkpoint. |
 
 ## Where this draft differs from the judge's plan
 
@@ -88,5 +88,5 @@ Two extra tags came with the rules changes: `[hard]` marks lines hidden by "Skip
 
 - You and Grace read it. A history teacher and a science teacher check it.
 - Read-aloud test with a real middle schooler.
-- Word budget: `python3 tools/script_wordcount.py` estimates one typical playthrough per chapter against the judge's caps. Run it after any edit. It follows one path (Rowan, first options, everything succeeds), so check other paths by reading.
+- Word budget: `python3 tools/script_wordcount.py` estimates one typical playthrough per chapter against the v3 caps (about 1,950 story words for the full game). Run it after any edit. It follows one path (Rowan, first options, everything succeeds), so check other paths by reading.
 - Readability check (GAME_STATE.md §11, check 10) once the text is in content data.
