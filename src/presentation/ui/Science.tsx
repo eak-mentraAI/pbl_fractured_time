@@ -1,0 +1,196 @@
+// Science moments: the glowing cue, the puzzle (never timed) and the result with its notebook card.
+import { useEffect, useRef } from 'preact/hooks';
+import type { Request } from '../../core/engine';
+import type { Speech } from '../../systems/speech/index';
+import { AssetImg, Glyph, RippleMark, SLOT_ACTION, SpeakButton, Star } from './common';
+import { useLayer } from './focus';
+import type { UiActions, UiModel } from './model';
+import { NOTEBOOK, SYSTEM } from './text';
+
+type Base = { m: UiModel; a: UiActions; speech: Speech };
+
+const CUE_ICON: Record<string, string> = {
+  chemistry: 'u09_icon_flask',
+  physics: 'u11_icon_physics',
+  biology: 'u10_icon_biology',
+};
+
+export function ScienceCue({ req, m, a }: Base & { req: Extract<Request, { kind: 'scienceCue' }> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const done = useRef(false);
+  const open = () => {
+    if (done.current) return;
+    done.current = true;
+    a.send({ type: 'opened' });
+  };
+  useLayer(ref, {
+    z: 1,
+    autoFocus: false,
+    handler: (e) => {
+      if (!e.down) return false;
+      if (e.action === 'INTERACT') return open(), true;
+      if (e.action === 'DEVICE') return a.openOverlay('compass'), true;
+      return e.action === 'CONFIRM';
+    },
+  });
+  return (
+    <div class="cue-wrap" ref={ref}>
+      <button class="science-cue" data-testid="science-cue" aria-label="Open the science puzzle" onClick={open}>
+        <AssetImg id={CUE_ICON[req.discipline] ?? 'u09_icon_flask'} alt="" />
+        <span class="cue-label">
+          <Glyph action="INTERACT" glyphs={m.glyphs} mapping={m.mapping} slot="X" />
+        </span>
+      </button>
+    </div>
+  );
+}
+
+export function SciencePuzzle({ req, m, a, speech }: Base & { req: Extract<Request, { kind: 'science' }> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const busy = useRef(false);
+  const pz = req.puzzle;
+  const readAll = [pz.question, ...pz.answers.filter((x) => !x.eliminated).map((x) => `${x.slot}. ${x.text}`)].join(' ');
+  useEffect(() => {
+    busy.current = false;
+    if (m.profile.settings.readToMe && m.speechAvailable) speech.speak(readAll);
+  }, [req]);
+  const answer = (slot: 'A' | 'B' | 'X') => {
+    const ans = pz.answers.find((x) => x.slot === slot);
+    if (!ans || ans.eliminated || busy.current) return;
+    busy.current = true;
+    speech.cancel();
+    a.send({ type: 'answered', answerId: slot });
+  };
+  const hint = () => {
+    if (req.hintsShown >= 2 || busy.current) return;
+    busy.current = true;
+    a.send({ type: 'hintRequested' });
+  };
+  useLayer(ref, {
+    z: 1,
+    autoFocus: false,
+    handler: (e) => {
+      if (!e.down) return false;
+      if (e.action === 'CONFIRM') return answer('A'), true;
+      if (e.action === 'EVADE') return answer('B'), true;
+      if (e.action === 'INTERACT') return answer('X'), true;
+      if (e.action === 'DEVICE') return hint(), true;
+      if (e.action === 'READ_ALOUD') return speech.speak(readAll), true;
+      return false;
+    },
+  });
+  const fb = req.feedback;
+  return (
+    <div class="science-wrap" ref={ref} data-testid="science">
+      <div class="science paper-panel">
+        <div class="science-picture">
+          <AssetImg id={pz.picture} alt={pz.title} />
+        </div>
+        <div class="science-main">
+          <h2 class="display science-title">🧪 {pz.title}</h2>
+          <p class="question">
+            {pz.question} <SpeakButton speech={speech} available={m.speechAvailable} text={pz.question} small />
+          </p>
+          {fb && (
+            <div class="feedback" data-testid="feedback">
+              <p>
+                <b>Here's why:</b> {fb.why ?? ''}
+              </p>
+              {fb.warn && <p class="warn">⚠️ {fb.warn}</p>}
+            </div>
+          )}
+          <div class="answers">
+            {pz.answers.map((x) => (
+              <div key={x.slot} class="answer-row">
+                <button
+                  class={`answer-card${x.eliminated ? ' eliminated' : ''}`}
+                  data-testid={`answer-${x.slot}`}
+                  disabled={x.eliminated}
+                  aria-disabled={x.eliminated}
+                  onClick={() => answer(x.slot)}
+                >
+                  <Glyph action={SLOT_ACTION[x.slot]!} glyphs={m.glyphs} mapping={m.mapping} slot={x.slot} />
+                  <span class="answer-text">
+                    {x.text}
+                    {x.ripple && <RippleMark />}
+                  </span>
+                  {x.eliminated && <span class="cross" aria-label="Crossed out">✖</span>}
+                </button>
+                <SpeakButton speech={speech} available={m.speechAvailable} text={x.text} small />
+              </div>
+            ))}
+          </div>
+          <div class="hints">
+            <button class="menu-btn hint-btn" data-testid="hint" disabled={req.hintsShown >= 2} onClick={hint}>
+              <Glyph action="DEVICE" glyphs={m.glyphs} mapping={m.mapping} slot="Y" /> {SYSTEM.hint}
+            </button>
+            {pz.hints.map((h, i) => (
+              <p key={i} class="lab-screen hint" data-testid={`hint-${i + 1}`}>
+                ✉ {h} <SpeakButton speech={speech} available={m.speechAvailable} text={h} small />
+              </p>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const RESULT_WORD = { correct: ['✓', 'Right'], ripple: ['✓', 'Right'], wrong: ['✗', 'Wrong'] } as const;
+
+export function ScienceResult({ req, m, a, speech }: Base & { req: Extract<Request, { kind: 'scienceResult' }> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const done = useRef(false);
+  const [icon, word] = RESULT_WORD[req.result];
+  const note = `${req.noteWord}: ${req.noteCard} ${req.known}`;
+  const all = [word, req.explain, req.warn, note, req.tryAtHome].filter(Boolean).join(' ');
+  useEffect(() => {
+    if (m.profile.settings.readToMe && m.speechAvailable) speech.speak(all);
+  }, []);
+  const go = () => {
+    if (done.current) return;
+    done.current = true;
+    speech.cancel();
+    a.send({ type: 'advanced' });
+  };
+  useLayer(ref, {
+    z: 1,
+    handler: (e) => {
+      if (!e.down) return false;
+      if (e.action === 'CONFIRM') return go(), true;
+      if (e.action === 'READ_ALOUD') return speech.speak(all), true;
+      return false;
+    },
+  });
+  return (
+    <div class="science-wrap" ref={ref} data-testid="science-result">
+      <div class="science paper-panel result">
+        <div class={`result-head ${req.result}`} data-testid="science-verdict">
+          <span class="result-icon">{icon}</span> <span class="result-word">{word}</span>
+          {req.result === 'ripple' && <RippleMark />}
+          {req.star && <Star />}
+        </div>
+        {req.explain && <p class="explain">{req.explain}</p>}
+        {req.warn && req.result === 'wrong' && <p class="warn">⚠️ {req.warn}</p>}
+        <div class="note-card">
+          <span class="stamp">🧪 Science Notebook</span>
+          <p>
+            <b>{req.noteWord}</b>: {req.noteCard}
+          </p>
+          <p class="known">{req.known}</p>
+          <SpeakButton speech={speech} available={m.speechAvailable} text={note} small />
+        </div>
+        {req.tryAtHome && (
+          <div class="try-home">
+            <b>{NOTEBOOK.tryAtHome}:</b> {req.tryAtHome}
+          </div>
+        )}
+        <div class="card-controls">
+          <button class="menu-btn big" data-testid="science-continue" data-autofocus onClick={go}>
+            <Glyph action="CONFIRM" glyphs={m.glyphs} mapping={m.mapping} slot="A" /> ▶
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

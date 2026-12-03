@@ -1,0 +1,368 @@
+/* Tokens, page, paper, buttons, focus ring, accessibility modes. TECH_SPEC §4, §14. */
+:root {
+  --ts: 1;
+  --ink: #2b1d0e;
+  --ink-soft: #5a4630;
+  --paper: #efe4cc;
+  --paper-2: #f6eedb;
+  --paper-edge: #c9b48a;
+  --accent: #8a3b12;
+  --lab-bg: #0f2a3a;
+  --lab-ink: #bfefff;
+  --lab-edge: #45c4ff;
+  --ok: #2e7d32;
+  --bad: #b3261e;
+  --warn: #b3261e;
+  --ripple: #2f6fd6;
+  --focus: #1f6feb;
+  --shadow: 0 0.5rem 1.4rem rgba(43, 29, 14, 0.28);
+  --radius: 0.6rem;
+  --fs-body: max(calc(20px * var(--ts)), calc(1.2rem * var(--ts)));
+  --fs-small: max(calc(17px * var(--ts)), calc(1rem * var(--ts)));
+  --fs-big: calc(1.6rem * var(--ts));
+  --fs-display: calc(2.6rem * var(--ts));
+  --touch: 56px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --font-read: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-display: 'Caveat Brush', 'Atkinson Hyperlegible', cursive;
+  /* Root size follows the viewport height so the overlay scales with the stage. */
+  font-size: clamp(14px, 1.9vh, 26px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+body {
+  background-color: var(--paper);
+  background-image: var(--paper-url);
+  background-size: cover;
+  background-position: center;
+  color: var(--ink);
+  font-family: var(--font-read);
+  font-size: var(--fs-body);
+  line-height: 1.4;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+#stage canvas {
+  display: block;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--fs-display);
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+/* ---------- paper panels ---------- */
+.paper-panel {
+  background-color: var(--paper-2);
+  background-image: var(--paper-url);
+  background-size: cover;
+  border: 2px solid var(--paper-edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.2rem 1.4rem;
+}
+
+.lab-screen {
+  background: radial-gradient(ellipse at top, #16435c 0%, var(--lab-bg) 70%);
+  color: var(--lab-ink);
+  border: 2px solid var(--lab-edge);
+  border-radius: var(--radius);
+  box-shadow: 0 0 1.2rem rgba(69, 196, 255, 0.35), var(--shadow);
+  font-family: var(--font-read);
+}
+
+/* ---------- buttons ---------- */
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.menu-btn {
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0.5rem 1.2rem;
+  border: 2px solid var(--paper-edge);
+  border-radius: var(--radius);
+  background: #fbf6ea;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-shadow: 0 2px 0 var(--paper-edge);
+  transition: transform 120ms ease, background 120ms ease;
+}
+.menu-btn:hover {
+  background: #fff;
+}
+.menu-btn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.menu-btn.big {
+  font-size: var(--fs-big);
+  background: var(--accent);
+  border-color: #5e2408;
+  color: #fff8ea;
+  box-shadow: 0 3px 0 #5e2408;
+}
+.menu-btn.ghost {
+  background: transparent;
+  box-shadow: none;
+}
+.menu-btn[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.seg {
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0.3rem 0.9rem;
+  border: 2px solid var(--paper-edge);
+  background: #fbf6ea;
+  border-radius: 0.4rem;
+  font-size: var(--fs-small);
+}
+.seg.on {
+  background: var(--ink);
+  color: var(--paper-2);
+  border-color: var(--ink);
+  font-weight: 700;
+}
+
+.row {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ---------- glyphs and marks ---------- */
+.glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: #3b3b3b;
+  color: #fff;
+  font-family: var(--font-read);
+  font-weight: 700;
+  font-size: 0.8em;
+  line-height: 1;
+  flex: none;
+}
+.glyph-keyboard {
+  border-radius: 0.3em;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid var(--ink-soft);
+  box-shadow: 0 2px 0 var(--ink-soft);
+}
+.glyph-xbox.glyph-A,
+.glyph-confirm.glyph-xbox,
+.glyph-touch.glyph-A {
+  background: #2e7d32;
+}
+.glyph-xbox.glyph-B,
+.glyph-touch.glyph-B {
+  background: #b3261e;
+}
+.glyph-xbox.glyph-X,
+.glyph-touch.glyph-X {
+  background: #1565c0;
+}
+.glyph-xbox.glyph-Y,
+.glyph-touch.glyph-Y {
+  background: #c79100;
+}
+.glyph-playstation {
+  background: #20232a;
+}
+
+.ripple-mark {
+  color: var(--ripple);
+  margin-left: 0.3em;
+  display: inline-flex;
+  vertical-align: -0.12em;
+}
+.star {
+  color: #d99a00;
+  margin-left: 0.3em;
+  display: inline-flex;
+  vertical-align: -0.12em;
+}
+
+.speak-btn {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  border: 2px solid var(--paper-edge);
+  border-radius: 999px;
+  background: #fbf6ea;
+  font-size: 1.3rem;
+  flex: none;
+}
+.speak-btn.small {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1rem;
+  vertical-align: middle;
+  margin-left: 0.3rem;
+}
+.lab-screen .speak-btn {
+  background: #123a50;
+  border-color: var(--lab-edge);
+}
+
+/* ---------- focus ring (controller and keyboard) ---------- */
+:focus {
+  outline: none;
+}
+.kb-nav :focus {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 8px rgba(31, 111, 235, 0.25);
+}
+:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ---------- portrait: turn the iPad ---------- */
+.rotate-card {
+  display: none;
+}
+@media (orientation: portrait) {
+  .rotate-card {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--paper);
+    background-image: var(--paper-url);
+    background-size: cover;
+    text-align: center;
+    font-size: var(--fs-big);
+  }
+  .rotate-card .display {
+    font-size: 5rem;
+  }
+}
+
+/* ---------- high contrast ---------- */
+.hc .paper-panel,
+.hc .dialogue,
+.hc .choice-card,
+.hc .answer-card,
+.hc .toast,
+.hc .menu-btn,
+.hc .seg,
+.hc .select-panel,
+.hc .speak-btn {
+  background: #111 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  box-shadow: none !important;
+}
+.hc .seg.on,
+.hc .menu-btn.big {
+  background: #fff !important;
+  color: #000 !important;
+}
+.hc .lab-screen {
+  background: #000 !important;
+  color: #fff !important;
+  border-color: #fff !important;
+}
+.hc .unrevealed {
+  color: transparent !important;
+}
+.hc :focus,
+.hc .kb-nav :focus,
+.kb-nav.hc :focus {
+  outline: 6px solid #ffd400 !important;
+  outline-offset: 3px;
+}
+.hc .label.fact,
+.hc .label.dram,
+.hc .warn {
+  color: #ffd400 !important;
+}
+
+/* ---------- reduced motion ---------- */
+.rm *,
+.rm *::before,
+.rm *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 200ms !important;
+  transition-property: opacity !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
