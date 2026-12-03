@@ -87,7 +87,7 @@ export function PauseMenu({ m, a, z }: { m: UiModel; a: UiActions; z: number }) 
         <button class="menu-btn" data-testid="pause-quit" onClick={() => a.saveAndQuit()}>
           {SYSTEM.saveQuit}
         </button>
-        <p class="tip">{SYSTEM.skipSeen}</p>
+        <SkipTip m={m} />
       </div>
     </Modal>
   );
@@ -101,5 +101,21 @@ export function ControllerLost({ m, a }: { m: UiModel; a: UiActions }) {
         {SYSTEM.resume}
       </button>
     </Modal>
+  );
+}
+
+/**
+ * "Hold B to fast-forward…" with the button of the device in use (04-F13): the key or pad glyph,
+ * or the on-screen ⏩ button on touch. The words stay the script's.
+ */
+function SkipTip({ m }: { m: UiModel }) {
+  const [before, after] = SYSTEM.skipSeen.split(' B ');
+  if (after === undefined) return <p class="tip">{SYSTEM.skipSeen}</p>;
+  return (
+    <p class="tip" data-testid="skip-tip">
+      {before}{' '}
+      {m.glyphs === 'touch' ? <span aria-label="Fast-forward">⏩</span> : <Glyph action="EVADE" glyphs={m.glyphs} mapping={m.mapping} slot="B" />}{' '}
+      {after}
+    </p>
   );
 }

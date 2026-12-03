@@ -13,7 +13,7 @@ import { ASSETS } from '../content/generated/assets';
 import { registerOffline } from '../offline/index';
 import { createStage } from '../presentation/stage/index';
 import { App } from '../presentation/ui/App';
-import { openSaveStore } from '../storage/index';
+import { defaultProfile, openSaveStoreOrMemory } from '../storage/index';
 import type { Settings } from '../storage/types';
 import { createAudio } from '../systems/audio/index';
 import { createInputHub } from '../systems/input/index';
@@ -50,9 +50,12 @@ async function boot(): Promise<void> {
   stopNativeEnter();
   const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-  // 1. storage
-  const saves = await openSaveStore('fractured-time', { contentVersion: pack.contentVersion, classBuild: CLASS_BUILD, prefersReducedMotion });
-  const profile = await saves.loadProfile();
+  // 1. storage (falls back to saves that last until reload, and the Director tells the player)
+  const saves = await openSaveStoreOrMemory('fractured-time', { contentVersion: pack.contentVersion, classBuild: CLASS_BUILD, prefersReducedMotion });
+  const profile = await saves.loadProfile().catch((err: unknown) => {
+    console.error('[boot] profile could not be read', err);
+    return defaultProfile(CLASS_BUILD, prefersReducedMotion);
+  });
   // 2. input
   const input = createInputHub();
   // 3. stage
@@ -72,7 +75,7 @@ async function boot(): Promise<void> {
   });
 
   render(
-    h(App, { store: director.ui, qteStore: director.qte, actions: director, pack, input, speech }),
+    h(App, { store: director.ui, qteStore: director.qte, choiceStore: director.choice, actions: director, pack, input, speech }),
     document.getElementById('ui')!,
   );
   await director.boot();

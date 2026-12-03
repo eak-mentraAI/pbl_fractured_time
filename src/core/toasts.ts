@@ -21,8 +21,10 @@ export function toastsFor(changes: StateChange[]): string[] {
   if (jon && jon.from !== jon.to && !out.some((t) => t.includes('Jonah'))) out.push('Jonah will remember that.');
   const exposed = changes.some((c) => c.kind === 'set' && c.key === 'device_exposed' && c.to === true);
   const rip = net('timeline_risk');
-  if (exposed) out.push('🌀 Someone saw the device.');
-  else if (rip && rip.to > rip.from && !out.some((t) => t.startsWith('🌀'))) out.push('🌀 Time ripples.');
+  // A named 🌀 toast from the script (e.g. "🌀 Time ripples. They saw the device.") replaces the generic ones.
+  const named = out.some((t) => t.startsWith('🌀'));
+  if (exposed && !named) out.push('🌀 Someone saw the device.');
+  else if (rip && rip.to > rip.from && !named) out.push('🌀 Time ripples.');
   const sus = net('suspicion');
   if (sus) {
     if (sus.from < 70 && sus.to >= 70) out.push('👁 Eyes on You: suspected.');

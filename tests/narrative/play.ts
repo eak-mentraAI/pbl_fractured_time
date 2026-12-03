@@ -17,15 +17,17 @@ export const NORMAL: RunOptions = { timersOff: false, classroomMode: false, cont
 export function play(character: CharacterId, mode: RunMode, script: Script, opts: RunOptions = NORMAL, maxSteps = 5000) {
   let r: StepResult = start(pack, character, mode, opts);
   const trail: Request[] = [];
+  const steps: StepResult[] = []; // every step result, in order (toasts, changes)
   const qteAttempts: Record<string, number> = {};
   for (let i = 0; i < maxSteps; i++) {
     const q = r.request;
     trail.push(q);
-    if (script.stopAt?.(r)) return { result: r, trail };
+    steps.push(r);
+    if (script.stopAt?.(r)) return { result: r, trail, steps };
     const s = r.session;
     switch (q.kind) {
       case 'end':
-        return { result: r, trail };
+        return { result: r, trail, steps };
       case 'choice': {
         const want = script.choices?.[q.id];
         if (want === 'timeout') r = step(pack, s, { type: 'chose', optionId: '', timedOut: true, atMs: 12000 }, opts);

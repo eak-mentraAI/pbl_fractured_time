@@ -111,14 +111,15 @@ function Hud({ m, a }: { m: UiModel; a: UiActions }) {
 function PlayScreen({ deps, m }: { deps: AppDeps; m: UiModel }) {
   const { actions: a, input } = deps;
   const req = m.request;
-  const paused = m.overlays.length > 0;
+  // Portrait counts as an overlay: the rotate card covers the game and everything underneath waits.
+  const paused = m.overlays.length > 0 || m.portrait;
   const body = req ? renderRequest(req, deps, m, paused) : null;
   const showHud = req && req.kind !== 'ending' && req.kind !== 'end';
   return (
     <div class={`play kind-${req?.kind ?? 'none'}`} key={m.seq}>
       {showHud && <Hud m={m} a={a} />}
       {body}
-      {req?.kind === 'qte' && <QteOverlay store={deps.qteStore} input={input} glyphs={m.glyphs} mapping={m.mapping} />}
+      {req?.kind === 'qte' && <QteOverlay store={deps.qteStore} input={input} glyphs={m.glyphs} mapping={m.mapping} prompts={req.stagePrompts} />}
     </div>
   );
 }
@@ -134,7 +135,7 @@ function renderRequest(req: Request, deps: AppDeps, m: UiModel, paused: boolean)
     case 'contentNote':
       return <ContentNote {...base} />;
     case 'choice':
-      return <ChoiceCards req={req} {...base} />;
+      return <ChoiceCards req={req} {...base} clock={deps.choiceStore} />;
     case 'prompt':
       return <Prompt req={req} {...base} />;
     case 'scienceCue':

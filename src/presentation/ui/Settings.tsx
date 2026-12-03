@@ -81,8 +81,9 @@ export function SettingsScreen({ m, a, z }: { m: UiModel; a: UiActions; z: numbe
       <Seg label={L.sfx} value={s.volumes.sfx} testid="set-sfx" onPick={(v) => a.setSetting('volumes', { ...s.volumes, sfx: v })} options={VOL} />
       <Seg label={L.ambience} value={s.volumes.ambience} testid="set-amb" onPick={(v) => a.setSetting('volumes', { ...s.volumes, ambience: v })} options={VOL} />
 
-      <h3>{L.controls}</h3>
-      <div class="remap">
+      {/* Remapping needs a controller to press; without one the rows are hidden (04-F3). */}
+      {m.gamepadConnected && <h3>{L.controls}</h3>}
+      <div class="remap" hidden={!m.gamepadConnected}>
         {ALL_ACTIONS_FOR_REMAP.map(({ action, label }) => (
           <div class="setting-row" key={action}>
             <span class="setting-label">{label}</span>

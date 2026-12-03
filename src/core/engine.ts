@@ -9,6 +9,7 @@ import type {
   EndingId,
   Next,
   Puzzle,
+  QteSpec,
   RunMode,
   StageSpec,
   StoryNode,
@@ -17,7 +18,7 @@ import type {
 import { evaluate } from './conditions';
 import { applyEffects, raisesRipples, type StateChange } from './effects';
 import { resolveLines, substitute } from './lines';
-import { RECOVERABLE, resolveQte, type ResolvedQteSpec } from './qteRules';
+import { RECOVERABLE, extractDifficulty, resolveQte, type ResolvedQteSpec } from './qteRules';
 import { clone, initialRunState, type ResolvedLine, type Session } from './state';
 import { toastsFor, RIPPLE_WARNINGS } from './toasts';
 import { buildRecap, resolveEndingId, type Recap } from './endings';
@@ -61,10 +62,13 @@ export type Request =
       kind: 'scienceResult';
       stage: StageSpec;
       puzzleId: string;
+      discipline: Puzzle['discipline'];
       result: 'correct' | 'ripple' | 'wrong';
       star: boolean;
       chosen: string;
       correctSlot: string;
+      /** The right answer's own words, shown again after a wrong result (§5c "then the answer is explained"). */
+      correctText: string;
       explain?: string;
       warn?: string;
       noteWord: string;
@@ -73,7 +77,7 @@ export type Request =
       tryAtHome?: string;
       practice: boolean;
     }
-  | { kind: 'qte'; stage: StageSpec; spec: ResolvedQteSpec; prompt: string }
+  | { kind: 'qte'; stage: StageSpec; spec: ResolvedQteSpec; prompt: string; stagePrompts?: string[] }
   | { kind: 'offerRecovery'; qteId: string }
   | { kind: 'notice'; text: string; from: 'LAB' }
   | { kind: 'ending'; ending: EndingId; recap: Recap }
@@ -98,6 +102,16 @@ export type StepResult = {
 };
 
 const LAB_BOOST_NOTICE = 'The lab is boosting the signal. Go again!';
+/** A pending "notice" that is really a QTE node's scripted retry lines (shown as dialogue). */
+const RETRY_LINES = 'retryLines:';
+type RetryKind = 'labBoost' | 'recovery';
+
+/** Queue the node's scripted lines for this retry; false when it has none (or none apply now). */
+function queueRetryLines(pack: ContentPack, s: Session, node: Extract<StoryNode, { kind: 'qte' }>, kind: RetryKind): boolean {
+  if (!resolveLines(pack, s, node.retryLines?.[kind]).length) return false;
+  s.pendingNotices.push(RETRY_LINES + kind);
+  return true;
+}
 
 // ---------------------------------------------------------------- public API
 
@@ -238,9 +252,11 @@ export function step(pack: ContentPack, session: Session, ev: Event, opts: RunOp
       if (ev.type !== 'advanced' || node.kind !== 'science') throw bad();
       const r = ph.result;
       const br = r === 'correct' ? node.onCorrect : r === 'ripple' ? (node.onRipple ?? node.onCorrect) : node.onWrong;
+      // §4: the result's lines read the state from before the answer's effects (the puzzle log already has it).
+      const before = s.interaction?.stateBefore;
       s.interaction = undefined;
       applyEffects(br.effects, s, changes);
-      afterBranch(pack, s, br, opts, changes);
+      afterBranch(pack, s, br, opts, changes, false, before);
       save = true;
       break;
     }
@@ -257,7 +273,10 @@ export function step(pack: ContentPack, session: Session, ev: Event, opts: RunOp
         applyEffects([{ add: 'recoveries_left', by: -1 }], s, changes);
         s.phase = { p: 'qte', attempt: ph.attempt + 1, usedRecovery: true, usedLabBoost: false };
       } else {
-        logQte(s, node.qteId, ph.attempt, 'fail', false, false);
+        // The failed try was logged when it happened. A save made before that rule has no row yet: add it.
+        const last = s.logs.qteLog[s.logs.qteLog.length - 1];
+        if (!last || last.qteId !== node.qteId || last.attempt !== ph.attempt || last.result !== 'fail')
+          logQte(s, node.qteId, ph.attempt, 'fail', ph.attempt > 1, false);
         applyEffects(node.onFail.effects, s, changes);
         afterBranch(pack, s, node.onFail, opts, changes);
       }
@@ -382,39 +401,63 @@ function qteResult(pack: ContentPack, s: Session, node: Extract<StoryNode, { kin
     return;
   }
   if (node.qteId === 'S_EXTRACT') {
-    const d = ph.difficulty ?? resolveQte(pack, s, 'S_EXTRACT', ph.attempt).difficulty!;
-    if (s.state.device_integrity >= 40 && !s.labBoostUsed) {
+    const next = extractRetry(s);
+    // Every failed try is logged, with the flags of that try (§7 recaps read the logs).
+    logQte(s, node.qteId, ph.attempt, 'fail', ph.usedRecovery, ph.usedLabBoost);
+    if (next === 'labBoost') {
       s.labBoostUsed = true;
-      s.pendingNotices.push(LAB_BOOST_NOTICE);
+      // The script's scene lines (07 S_EXTRACT ✗ lab boost) replace the generic notice; never both.
+      if (!queueRetryLines(pack, s, node, 'labBoost')) s.pendingNotices.push(LAB_BOOST_NOTICE);
       s.phase = { p: 'qte', attempt: ph.attempt + 1, difficulty: 1, usedRecovery: false, usedLabBoost: true };
       return;
     }
-    if (s.state.recoveries_left >= 1) {
+    if (next === 'recovery') {
       applyEffects([{ add: 'recoveries_left', by: -1 }], s, changes);
-      s.phase = { p: 'qte', attempt: ph.attempt + 1, difficulty: Math.max(1, d - 1), usedRecovery: true, usedLabBoost: false };
+      queueRetryLines(pack, s, node, 'recovery');
+      // §5 S2: the recovery retry is max(1, difficulty − 1) of the FORMULA difficulty, even after the lab boost.
+      s.phase = { p: 'qte', attempt: ph.attempt + 1, difficulty: Math.max(1, extractDifficulty(s) - 1), usedRecovery: true, usedLabBoost: false };
       return;
     }
-    logQte(s, node.qteId, ph.attempt, 'fail', ph.usedRecovery, ph.usedLabBoost);
     applyEffects(node.onFail.effects, s, changes);
     afterBranch(pack, s, node.onFail, opts, changes);
     return;
   }
-  if (RECOVERABLE.includes(spec.category) && s.state.recoveries_left >= 1) {
+  logQte(s, node.qteId, ph.attempt, 'fail', ph.usedRecovery, false);
+  if (canOfferRecovery(spec.category, s)) {
     s.phase = { p: 'offerRecovery', attempt: ph.attempt };
     return;
   }
-  logQte(s, node.qteId, ph.attempt, 'fail', ph.usedRecovery, false);
   applyEffects(node.onFail.effects, s, changes);
   afterBranch(pack, s, node.onFail, opts, changes);
+}
+
+/** S_EXTRACT ✗ ladder (§5 S2): the free lab boost, then a recovery, then a real fail. Pure read of the session. */
+export function extractRetry(s: Session): 'labBoost' | 'recovery' | 'fail' {
+  if (s.state.device_integrity >= 40 && !s.labBoostUsed) return 'labBoost';
+  if (s.state.recoveries_left >= 1) return 'recovery';
+  return 'fail';
+}
+
+/** A second chance is offered after a failed stealth, trick or escape QTE (§3, TECH_SPEC §6.9). */
+export function canOfferRecovery(category: QteSpec['category'], s: Session): boolean {
+  return RECOVERABLE.includes(category) && s.state.recoveries_left >= 1;
 }
 
 function logQte(s: Session, id: string, attempt: number, result: 'success' | 'fail', usedRecovery: boolean, usedLabBoost: boolean) {
   s.logs.qteLog.push({ qteId: id as never, attempt, result, usedRecovery, usedLabBoost });
 }
 
-function afterBranch(pack: ContentPack, s: Session, br: Branch, opts: RunOptions, changes: StateChange[], fromEnter = false): void {
+function afterBranch(
+  pack: ContentPack,
+  s: Session,
+  br: Branch,
+  opts: RunOptions,
+  changes: StateChange[],
+  fromEnter = false,
+  linesState?: Session['state'],
+): void {
   const to = nextOf(br.to, s);
-  const lines = resolveLines(pack, s, br.lines);
+  const lines = resolveLines(pack, linesState ? { ...s, state: linesState } : s, br.lines);
   if (lines.length) {
     s.after = { lines, to };
     s.phase = { p: 'after', lines: lines.length };
@@ -467,6 +510,7 @@ function resolvePuzzle(pack: ContentPack, s: Session, pz: Puzzle, verdict: 'corr
     }
   }
   eff.push({ unlock: 'note', id: pz.note });
+  it.stateBefore = clone(s.state);
   applyEffects(eff, s, changes);
   s.logs.puzzleLog.push({
     puzzleId: pz.id,
@@ -478,7 +522,8 @@ function resolvePuzzle(pack: ContentPack, s: Session, pz: Puzzle, verdict: 'corr
   });
 }
 
-function runResolve(pack: ContentPack, s: Session, id: string, changes: StateChange[]): void {
+/** Resolve nodes (TECH_SPEC §6.18). Exported for the validator, which records what each one reads. */
+export function runResolve(pack: ContentPack, s: Session, id: string, changes: StateChange[]): void {
   const st = s.state;
   const set = (k: string, to: unknown) => applyEffects([{ set: k, to }], s, changes);
   switch (id) {
@@ -524,10 +569,15 @@ function runResolve(pack: ContentPack, s: Session, id: string, changes: StateCha
 /** The request for the session's current position. Pure function of the session. */
 export function derive(pack: ContentPack, s: Session, opts: RunOptions): Request {
   if (s.nodeId === '__END__') return { kind: 'end' };
-  if (s.pendingNotices.length) return { kind: 'notice', text: s.pendingNotices[0]!, from: 'LAB' };
+  const notice = s.pendingNotices[0];
+  if (notice !== undefined && !notice.startsWith(RETRY_LINES)) return { kind: 'notice', text: notice, from: 'LAB' };
   const node = getNode(pack, s.nodeId);
   const ph = s.phase;
-  const stage = 'stage' in node ? node.stage : { bg: 'u01_paper' };
+  const stage: StageSpec = 'stage' in node ? node.stage : { bg: 'u01_paper' };
+  if (notice !== undefined && node.kind === 'qte') {
+    const kind = notice.slice(RETRY_LINES.length) as RetryKind;
+    return { kind: 'lines', stage, lines: resolveLines(pack, s, node.retryLines?.[kind]) };
+  }
   if (ph.p === 'after') return { kind: 'lines', stage, lines: s.after!.lines };
   if (ph.p === 'leadIn' && 'leadIn' in node) return { kind: 'lines', stage, lines: resolveLines(pack, s, node.leadIn) };
   switch (node.kind) {
@@ -589,10 +639,12 @@ export function derive(pack: ContentPack, s: Session, opts: RunOptions): Request
           kind: 'scienceResult',
           stage,
           puzzleId: pz.id,
+          discipline: pz.discipline,
           result: ph.result,
           star: last.firstTry,
           chosen,
           correctSlot,
+          correctText: pz.answers[correctSlot].text,
           explain: ph.result === 'correct' ? undefined : a.why,
           warn: a.warn,
           noteWord: pz.noteWord,
@@ -616,7 +668,7 @@ export function derive(pack: ContentPack, s: Session, opts: RunOptions): Request
       if (ph.p === 'offerRecovery') return { kind: 'offerRecovery', qteId: node.qteId };
       const q = ph as Extract<Session['phase'], { p: 'qte' }>;
       const spec = resolveQte(pack, s, node.qteId, q.attempt, q.difficulty);
-      return { kind: 'qte', stage, spec, prompt: node.prompt };
+      return { kind: 'qte', stage, spec, prompt: node.prompt, ...(node.stagePrompts ? { stagePrompts: node.stagePrompts } : {}) };
     }
     case 'ending':
       return { kind: 'ending', ending: s.state.ending as EndingId, recap: buildRecap(pack, s) };

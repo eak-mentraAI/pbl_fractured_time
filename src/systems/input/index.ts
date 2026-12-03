@@ -61,6 +61,12 @@ export function createInputHub(opts: InputHubOptions = {}): InputHub {
   let rafId: number | undefined;
   let destroyed = false;
 
+  function cancelCaptures(reason: string) {
+    const pending = captures;
+    captures = [];
+    for (const c of pending) c.reject(new Error(reason));
+  }
+
   function emit(e: ActionEvent) {
     for (const fn of [...listeners]) fn(e);
   }
@@ -206,7 +212,11 @@ export function createInputHub(opts: InputHubOptions = {}): InputHub {
     },
     captureNextButton() {
       if (destroyed) return Promise.reject(new Error('Input hub destroyed'));
+      cancelCaptures('Replaced by a new capture');
       return new Promise<number>((resolve, reject) => captures.push({ resolve, reject }));
+    },
+    cancelCapture() {
+      cancelCaptures('Capture cancelled');
     },
     destroy() {
       if (destroyed) return;
@@ -218,8 +228,7 @@ export function createInputHub(opts: InputHubOptions = {}): InputHub {
         win.removeEventListener('touchstart', onTouchStart);
         if (rafId !== undefined) win.cancelAnimationFrame?.(rafId);
       }
-      for (const c of captures) c.reject(new Error('Input hub destroyed'));
-      captures = [];
+      cancelCaptures('Input hub destroyed');
       listeners.clear();
       glyphListeners.clear();
       connListeners.clear();

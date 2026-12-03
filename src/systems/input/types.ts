@@ -21,7 +21,12 @@ export interface InputHub {
   onConnectionChange(fn: (connected: boolean, id: string) => void): () => void;
   setMapping(m: GamepadMapping): void;
   getMapping(): GamepadMapping;
-  /** For the remap screen: resolves with the next gamepad button index pressed. */
+  /**
+   * For the remap screen: resolves with the next gamepad button index pressed.
+   * Only one capture is armed at a time: starting a new one cancels (rejects) the old one.
+   */
   captureNextButton(): Promise<number>;
+  /** Disarms a pending capture (its promise rejects). Safe to call when none is armed. */
+  cancelCapture(): void;
   destroy(): void;
 }

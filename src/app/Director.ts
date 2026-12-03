@@ -5,12 +5,12 @@ import type { Phase, Session } from '../core/state';
 import { CHAPTERS } from '../content/index';
 import type { CharacterId, ContentPack, RunMode, StageSpec, StoryNode } from '../content/schema';
 import { dispatchAction } from '../presentation/ui/focus';
-import { createStore, type Overlay, type Screen, type UiActions, type UiModel } from '../presentation/ui/model';
+import { createStore, REVEAL_MS, type ChoiceClock, type Overlay, type Screen, type UiActions, type UiModel } from '../presentation/ui/model';
 import { assetInfo } from '../presentation/ui/common';
 import { SYSTEM, TITLE } from '../presentation/ui/text';
 import type { Stage, StageCast, StageView } from '../presentation/stage/types';
 import type { OfflineStatus } from '../offline/index';
-import type { Profile, SaveStore, Settings, SlotId, SlotSummary } from '../storage/types';
+import type { Profile, SaveRecord, SaveStore, Settings, SlotId, SlotSummary } from '../storage/types';
 import type { AudioService } from '../systems/audio/index';
 import { DEFAULT_GAMEPAD_MAPPING } from '../systems/input/index';
 import type { Action, ActionEvent, InputHub } from '../systems/input/types';
@@ -33,7 +33,17 @@ const REGULAR_SLOTS: SlotId[] = [1, 2, 3];
 const TOAST_MS = 3000;
 const MAX_TOASTS = 2;
 const QTE_RESULT_MS = 700;
+/** The choice timer never jumps more than this in one frame (a stalled or backgrounded page). */
+const MAX_FRAME_MS = 100;
+/** Requests whose answers ignore A/B/X/Y for REVEAL_MS after they appear (mashing through dialogue). */
+const REVEAL_KINDS = new Set<Request['kind']>(['choice', 'prompt', 'contentNote', 'offerRecovery', 'science']);
+const FACE_BUTTONS = new Set<Action>(['CONFIRM', 'EVADE', 'INTERACT', 'DEVICE']);
+const LOAD_FAILED = 'That save could not be loaded.';
+// New player-facing wording (D8 review list).
+const STORAGE_NOTICE = 'Saving is not working on this iPad right now. You can play, but your journey will not be kept.';
 const COMPANION_BODY: Record<string, string> = { courier: 'c01_jonah_body', tomas: 'c05_tomas_body', will: 'c07_will_body' };
+
+type ResumeTry = () => StepResult | null;
 
 const chapterOf = new Map<string, { id: string; title: string; first: StoryNode | undefined }>();
 for (const c of CHAPTERS) {
@@ -44,6 +54,8 @@ for (const c of CHAPTERS) {
 export class Director implements UiActions {
   readonly ui;
   readonly qte = createStore<QteView | null>(null);
+  /** The current choice's timer (the choice cards draw it). */
+  readonly choice = createStore<ChoiceClock | null>(null);
   private readonly d: DirectorDeps;
   private session: Session | null = null;
   private slot: SlotId = 1;
@@ -58,6 +70,16 @@ export class Director implements UiActions {
   private toastId = 1;
   private profileTimer = 0;
   private seen: Set<string>;
+  /** A/B/X/Y presses before this time (performance.now) are ignored: the decision is still being revealed. */
+  private revealUntil = 0;
+  private choiceRaf = 0;
+  private choiceLast = 0;
+  private hidden = false;
+  private remapToken = 0;
+  /** Saves that failed to load this session; Continue skips them. */
+  private brokenSlots = new Set<SlotId>();
+  /** A checkpoint / San Jacinto load waiting on the overwrite screen. */
+  private pendingLoad: { tries: ResumeTry[]; from: SlotId } | null = null;
 
   constructor(deps: DirectorDeps) {
     this.d = deps;
@@ -85,6 +107,7 @@ export class Director implements UiActions {
       message: null,
       remapping: null,
       hasSanJacinto: false,
+      portrait: false,
     };
     this.ui = createStore<UiModel>(initial);
     const mapping = deps.profile.controllerMapping;
@@ -96,11 +119,18 @@ export class Director implements UiActions {
     deps.input.onGlyphsChange((g) => this.patch({ glyphs: g }));
     deps.input.onConnectionChange((connected) => {
       this.patch({ gamepadConnected: connected });
+      if (!connected) this.cancelRemap();
       if (!connected && this.m.screen === 'play') this.openOverlay('controllerLost');
       if (connected && this.m.overlays.includes('controllerLost')) this.closeOverlay();
     });
     deps.speech.onAvailability((a) => this.patch({ speechAvailable: a }));
     document.addEventListener('visibilitychange', () => this.onVisibility());
+    // Portrait is treated like an overlay: the rotate card covers the game, timers and QTEs stop, input is ignored.
+    const mql = typeof window.matchMedia === 'function' ? window.matchMedia('(orientation: portrait)') : undefined;
+    if (mql) {
+      this.patch({ portrait: mql.matches });
+      mql.addEventListener?.('change', () => this.setPortrait(mql.matches));
+    }
   }
 
   // ---------------------------------------------------------------- model helpers
@@ -117,7 +147,17 @@ export class Director implements UiActions {
   private setProfile(p: Profile): void {
     this.patch({ profile: p });
     window.clearTimeout(this.profileTimer);
-    this.profileTimer = window.setTimeout(() => void this.d.saves.saveProfile(this.profile).catch(console.error), 400);
+    this.profileTimer = window.setTimeout(() => this.flushProfile(), 400);
+  }
+  /** Writes a pending profile change now (the page is being hidden and may be killed). */
+  private flushProfile(): void {
+    if (!this.profileTimer) return;
+    window.clearTimeout(this.profileTimer);
+    this.profileTimer = 0;
+    void this.d.saves.saveProfile(this.profile).catch(console.error);
+  }
+  private now(): number {
+    return performance.now();
   }
   private get opts(): RunOptions {
     return runOptions(this.profile.settings);
@@ -131,11 +171,20 @@ export class Director implements UiActions {
 
   async boot(): Promise<void> {
     await this.goTitle();
+    if (!this.d.saves.persistent) {
+      this.patch({ message: STORAGE_NOTICE });
+      this.toast(STORAGE_NOTICE);
+    }
   }
 
   private async refreshSlots(): Promise<SlotSummary[]> {
-    const slots = await this.d.saves.list();
-    const newest = [...slots].sort((x, y) => y.timestamp - x.timestamp)[0];
+    let slots: SlotSummary[] = [];
+    try {
+      slots = await this.d.saves.list();
+    } catch (err) {
+      console.error('[director] could not list saves', err);
+    }
+    const newest = this.newestLoadable(slots);
     const label = !newest
       ? null
       : newest.slot === 'checkpoint' || newest.nodeId === 'CHECKPOINT'
@@ -145,7 +194,14 @@ export class Director implements UiActions {
     return slots;
   }
 
+  private newestLoadable(slots: SlotSummary[]): SlotSummary | undefined {
+    return slots.filter((x) => !this.brokenSlots.has(x.slot)).sort((x, y) => y.timestamp - x.timestamp)[0];
+  }
+
   private async goTitle(): Promise<void> {
+    this.pendingLoad = null;
+    this.cancelRemap();
+    this.stopChoiceClock();
     this.stopQte();
     this.d.speech.cancel();
     this.d.audio.stopLoops();
@@ -186,6 +242,7 @@ export class Director implements UiActions {
 
   private async prepareStart(skip: boolean): Promise<void> {
     this.skipTut = skip;
+    this.pendingLoad = null;
     const slots = await this.refreshSlots();
     const empty = REGULAR_SLOTS.find((s) => !slots.some((x) => x.slot === s));
     if (empty !== undefined) {
@@ -199,8 +256,11 @@ export class Director implements UiActions {
   }
 
   confirmOverwrite(yes: boolean): void {
-    if (yes) this.begin();
-    else void this.goTitle();
+    const pending = this.pendingLoad;
+    this.pendingLoad = null;
+    if (!yes) void this.goTitle();
+    else if (pending) this.enterLoaded(pending.tries, true, pending.from);
+    else this.begin();
   }
 
   back(): void {
@@ -220,32 +280,104 @@ export class Director implements UiActions {
   }
 
   continueGame(): void {
-    const newest = [...this.m.slots].sort((x, y) => y.timestamp - x.timestamp)[0];
+    const newest = this.newestLoadable(this.m.slots);
     if (newest) void this.loadSlot(newest.slot);
   }
 
+  /**
+   * Load a save. A regular slot keeps playing in that slot. The shared checkpoint / San Jacinto saves
+   * start a journey in an empty regular slot; if there is none the overwrite screen asks first.
+   * A save that won't resume restarts its chapter, then tries the backup, then shows a message.
+   */
   private async loadSlot(slot: SlotId): Promise<void> {
-    const rec = await this.d.saves.load(slot);
-    if (!rec) {
-      this.patch({ message: 'That save could not be loaded.' });
-      return;
+    let rec: SaveRecord | null = null;
+    try {
+      rec = await this.d.saves.load(slot);
+    } catch (err) {
+      console.error('[director] load failed', err);
     }
-    let session = rec.session;
-    if (session.nodeId !== '__END__' && !this.d.pack.nodes[session.nodeId]) session = this.restartChapter(session);
-    if (REGULAR_SLOTS.includes(slot)) this.slot = slot;
-    else {
-      const slots = this.m.slots;
-      const same = slots
-        .filter((x) => REGULAR_SLOTS.includes(x.slot) && x.character === session.state.character_id)
-        .sort((x, y) => y.timestamp - x.timestamp)[0];
-      const empty = REGULAR_SLOTS.find((s) => !slots.some((x) => x.slot === s));
-      this.slot = same?.slot ?? empty ?? 1;
+    const tries = rec ? await this.resumeTries(slot, rec) : [];
+    if (!tries.some((t) => t() !== null)) return this.loadFailed(slot);
+
+    if (REGULAR_SLOTS.includes(slot)) {
+      this.slot = slot;
+      return this.enterLoaded(tries, false, slot);
     }
-    const r = resume(this.d.pack, session, this.opts);
+    if (this.session && this.m.request?.kind === 'ending' && REGULAR_SLOTS.includes(this.slot)) {
+      // Replay from the ending: the finished journey's own slot is reused.
+      return this.enterLoaded(tries, true, slot);
+    }
+    const slots = await this.refreshSlots();
+    const empty = REGULAR_SLOTS.find((s) => !slots.some((x) => x.slot === s));
+    if (empty !== undefined) {
+      this.slot = empty;
+      return this.enterLoaded(tries, true, slot);
+    }
+    const oldest = slots.filter((x) => REGULAR_SLOTS.includes(x.slot)).sort((x, y) => x.timestamp - y.timestamp)[0]!;
+    this.slot = oldest.slot;
+    this.pendingLoad = { tries, from: slot };
+    this.stopChoiceClock();
     this.stopQte();
     this.session = null;
-    this.patch({ screen: 'play', overlays: [], character: session.state.character_id, mode: session.state.run_mode });
-    this.apply(r, null);
+    this.patch({ screen: 'overwrite', overlays: [], request: null, session: null, overwriteLabel: `${SYSTEM.slotNames[oldest.slot]}: ${oldest.label}` });
+  }
+
+  /** Ways to get back into a save, in order: as saved, its chapter's start, then the same for the backup. */
+  private async resumeTries(slot: SlotId, rec: SaveRecord): Promise<ResumeTry[]> {
+    const forRecord = (r: SaveRecord): ResumeTry[] => [
+      () =>
+        this.tryResume(() => {
+          const s = r.session;
+          return s.nodeId !== '__END__' && !this.d.pack.nodes[s.nodeId] ? this.restartChapter(s) : s;
+        }),
+      () => this.tryResume(() => this.restartChapter(r.session)),
+    ];
+    let backup: SaveRecord | null = null;
+    try {
+      backup = await this.d.saves.loadBackup(slot);
+    } catch (err) {
+      console.error('[director] backup load failed', err);
+    }
+    return [...forRecord(rec), ...(backup ? forRecord(backup) : [])];
+  }
+
+  private tryResume(session: () => Session): StepResult | null {
+    try {
+      return resume(this.d.pack, session(), this.opts);
+    } catch (err) {
+      console.error('[director] resume failed', err);
+      return null;
+    }
+  }
+
+  /** Shows the first try that resumes and draws; if none does, back to the title with a message. */
+  private enterLoaded(tries: ResumeTry[], saveNow: boolean, from: SlotId): void {
+    for (const t of tries) {
+      const r = t();
+      if (!r) continue;
+      const session = r.session;
+      this.stopQte();
+      this.session = null;
+      this.patch({ screen: 'play', overlays: [], message: null, character: session.state.character_id, mode: session.state.run_mode });
+      try {
+        this.apply(r, null);
+      } catch (err) {
+        console.error('[director] could not show the loaded save', err);
+        continue;
+      }
+      // A journey started from a shared save owns its regular slot from now on.
+      if (saveNow && r.request.kind !== 'end' && r.request.kind !== 'ending') void this.save(this.slot, session);
+      return;
+    }
+    void this.loadFailed(from);
+  }
+
+  private async loadFailed(slot: SlotId): Promise<void> {
+    this.brokenSlots.add(slot);
+    if (this.m.screen !== 'title') await this.goTitle();
+    else await this.refreshSlots();
+    this.patch({ message: LOAD_FAILED });
+    this.toast(LOAD_FAILED);
   }
 
   /** A save whose node is gone (content changed) restarts at the first node of its chapter. */
@@ -270,6 +402,9 @@ export class Director implements UiActions {
   send(ev: Event): void {
     const s = this.session;
     if (!s) return;
+    // The Director's clock is the one source for when a choice was made.
+    const clock = this.choice.get();
+    if (ev.type === 'chose' && clock) ev = { ...ev, atMs: Math.round(clock.elapsedMs) };
     let r: StepResult;
     try {
       r = step(this.d.pack, s, ev, this.opts);
@@ -318,10 +453,11 @@ export class Director implements UiActions {
     // Saves.
     if (req.kind !== 'end') {
       if (r.saveHere) void this.save(this.slot, s);
-      if (s.nodeId === 'CHECKPOINT' && prev?.nodeId !== 'CHECKPOINT') {
+      // The shared saves are written only when play moves into these nodes, never when a save is loaded there.
+      if (prev && s.nodeId === 'CHECKPOINT' && prev.nodeId !== 'CHECKPOINT') {
         void this.save('checkpoint', s).then(() => this.toast(SYSTEM.checkpointSaved));
       }
-      if (s.nodeId === 'S2_ENTRY' && prev?.nodeId !== 'S2_ENTRY') {
+      if (prev && s.nodeId === 'S2_ENTRY' && prev.nodeId !== 'S2_ENTRY') {
         void this.save('san_jacinto', s).then(() => this.patch({ hasSanJacinto: true }));
       }
     }
@@ -343,8 +479,68 @@ export class Director implements UiActions {
     if (req.kind === 'qte') this.startQte(req);
     else this.stopQte();
     if (req.kind === 'choice' || req.kind === 'science' || req.kind === 'scienceCue') this.d.speech.cancel();
+    this.revealUntil = REVEAL_KINDS.has(req.kind) ? this.now() + REVEAL_MS : 0;
     this.patch({ request: req, session: s, seq: this.m.seq + 1 });
+    if (req.kind === 'choice') this.startChoiceClock(req);
+    else this.stopChoiceClock();
   }
+
+  // ---------------------------------------------------------------- choice timer
+
+  private choiceTotal(req: Extract<Request, { kind: 'choice' }>): number | null {
+    return req.timerMs === null ? null : req.timerMs * this.profile.settings.timerMultiplier;
+  }
+
+  /** Starts a fresh clock for a new choice. The timer runs once the reveal is over and Read-to-me is quiet. */
+  private startChoiceClock(req: Extract<Request, { kind: 'choice' }>): void {
+    this.stopChoiceClock();
+    this.choice.set({ seq: this.m.seq, shown: false, elapsedMs: 0, totalMs: this.choiceTotal(req) });
+    this.choiceLast = this.now();
+    this.choiceRaf = requestAnimationFrame(this.choiceTick);
+  }
+
+  private stopChoiceClock(): void {
+    cancelAnimationFrame(this.choiceRaf);
+    this.choiceRaf = 0;
+    if (this.choice.get()) this.choice.set(null);
+  }
+
+  /** Timer settings changed mid-choice: keep the time already counted, apply the new length. */
+  private refreshChoiceClock(): void {
+    const c = this.choice.get();
+    const req = this.m.request;
+    if (!c || req?.kind !== 'choice') return;
+    this.choice.set({ ...c, seq: this.m.seq, totalMs: this.choiceTotal(req) });
+    if (!this.choiceRaf) {
+      this.choiceLast = this.now();
+      this.choiceRaf = requestAnimationFrame(this.choiceTick);
+    }
+  }
+
+  /** Anything covering the choice stops its clock. */
+  private choiceHeld(): boolean {
+    return this.m.overlays.length > 0 || this.m.portrait || this.hidden || this.d.speech.speaking();
+  }
+
+  private readonly choiceTick = (): void => {
+    const c = this.choice.get();
+    if (!c) return;
+    const t = this.now();
+    const dt = Math.min(Math.max(0, t - this.choiceLast), MAX_FRAME_MS);
+    this.choiceLast = t;
+    let next = c;
+    const shown = t >= this.revealUntil;
+    if (shown !== c.shown) next = { ...next, shown };
+    if (shown && next.totalMs !== null && !this.choiceHeld()) next = { ...next, elapsedMs: next.elapsedMs + dt };
+    if (next !== c) this.choice.set(next);
+    if (next.totalMs !== null && next.elapsedMs >= next.totalMs) {
+      this.choiceRaf = 0;
+      this.send({ type: 'chose', optionId: '', timedOut: true, atMs: Math.round(next.elapsedMs) });
+      return;
+    }
+    // An untimed choice needs no more frames once it is shown (a timer switched on later restarts them).
+    this.choiceRaf = shown && next.totalMs === null ? 0 : requestAnimationFrame(this.choiceTick);
+  };
 
   private async save(slot: SlotId, s: Session): Promise<void> {
     const ch = this.d.pack.characters[s.state.character_id].name;
@@ -352,6 +548,7 @@ export class Director implements UiActions {
     const date = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     try {
       await this.d.saves.save(slot, s, `${ch} · ${chapter} · ${date}`);
+      this.brokenSlots.delete(slot);
     } catch (err) {
       console.error('[director] save failed', err);
     }
@@ -362,7 +559,7 @@ export class Director implements UiActions {
   private resolveStage(spec: StageSpec): StageView {
     const s = this.session;
     const ch = s ? this.d.pack.characters[s.state.character_id] : undefined;
-    let bg = spec.bg;
+    let bg: string = spec.bg;
     if (bg === 'CURRENT') bg = this.lastBg;
     else if (bg === 'EPILOGUE') bg = ch?.epilogueArt ?? this.lastBg;
     this.lastBg = bg;
@@ -409,7 +606,15 @@ export class Director implements UiActions {
       this.d.audio.unlock();
       this.d.speech.unlock();
     }
-    if (this.m.remapping) return;
+    // The rotate card covers everything; nothing underneath takes input.
+    if (this.m.portrait) return;
+    if (this.m.remapping) {
+      // The hub swallows pad buttons while capturing. B / Esc from the keyboard (or touch) cancels.
+      if (e.down && e.action === 'EVADE' && e.device !== 'gamepad') this.cancelRemap();
+      return;
+    }
+    // Key-ups always reach a running QTE, even under an overlay, so nothing stays "held".
+    if (this.qteRun && !e.down) this.qteRun.input(e.action, false, e.t);
     if (e.down && this.m.overlays.includes('controllerLost')) {
       this.closeOverlay();
       return;
@@ -422,9 +627,11 @@ export class Director implements UiActions {
       return;
     }
     if (this.qteRun && this.m.overlays.length === 0) {
-      this.qteRun.input(e.action, e.down, e.t);
+      if (e.down) this.qteRun.input(e.action, true, e.t);
       return;
     }
+    // A decision that is still appearing ignores answer buttons (mashing A through dialogue).
+    if (e.down && FACE_BUTTONS.has(e.action) && this.m.overlays.length === 0 && this.now() < this.revealUntil) return;
     dispatchAction(e);
   }
 
@@ -472,17 +679,43 @@ export class Director implements UiActions {
     if (this.qte.get()) this.qte.set(null);
   }
 
+  /** Stops a running QTE but remembers it; it restarts from its beginning when the game is back. */
+  private suspendQte(): void {
+    if (!this.qteRun) return;
+    const spec = this.qteSpec;
+    this.stopQte();
+    this.qteSpec = spec;
+  }
+
+  private maybeRestartQte(): void {
+    if (this.hidden || this.m.portrait) return;
+    if (this.qteSpec && !this.qteRun && this.m.request?.kind === 'qte') this.startQte(this.qteSpec);
+  }
+
   private onVisibility(): void {
     if (document.visibilityState === 'hidden') {
+      this.hidden = true;
+      this.flushProfile();
       if (this.session && this.m.request?.kind !== 'ending') void this.save(this.slot, this.session);
-      if (this.qteRun) {
-        // A hidden page pauses the QTE; it restarts from its beginning on return.
-        const spec = this.qteSpec;
-        this.stopQte();
-        this.qteSpec = spec;
+      // Coming back finds the game paused, not mid-timer.
+      if (this.m.screen === 'play' && this.m.request && this.m.request.kind !== 'ending' && this.m.request.kind !== 'end' && !this.m.overlays.length) {
+        this.openOverlay('pause');
       }
-    } else if (this.qteSpec && !this.qteRun && this.m.request?.kind === 'qte') {
-      this.startQte(this.qteSpec);
+      this.suspendQte();
+    } else {
+      this.hidden = false;
+      this.choiceLast = this.now();
+      this.maybeRestartQte();
+    }
+  }
+
+  private setPortrait(portrait: boolean): void {
+    if (portrait === this.m.portrait) return;
+    this.patch({ portrait });
+    if (portrait) this.suspendQte();
+    else {
+      this.choiceLast = this.now();
+      this.maybeRestartQte();
     }
   }
 
@@ -497,8 +730,9 @@ export class Director implements UiActions {
   }
 
   closeOverlay(): void {
+    this.cancelRemap();
     const overlays = this.m.overlays.slice(0, -1);
-    this.patch({ overlays, remapping: null });
+    this.patch({ overlays });
     if (!overlays.length) this.qteRun?.resume();
   }
 
@@ -524,6 +758,7 @@ export class Director implements UiActions {
       const r = resume(this.d.pack, this.session, this.opts);
       this.patch({ request: r.request, seq: this.m.seq + 1 });
     }
+    if (k === 'timerPreset' || k === 'classroomMode' || k === 'timerMultiplier') this.refreshChoiceClock();
   }
 
   markSeen(lineId: string): void {
@@ -532,18 +767,30 @@ export class Director implements UiActions {
     this.setProfile({ ...this.profile, seenDialogueIds: [...this.seen] });
   }
 
+  /** One capture at a time: a second "Change" replaces the first. Closing Settings or B / Esc cancels. */
   remap(action: Action): void {
+    const token = ++this.remapToken;
     this.patch({ remapping: action });
     this.d.input
       .captureNextButton()
       .then((b) => {
+        if (token !== this.remapToken) return;
         const mapping = { ...this.d.input.getMapping(), [action]: b };
         this.d.input.setMapping(mapping);
         const saved = this.d.input.getMapping() as Record<string, number>;
         this.setProfile({ ...this.profile, controllerMapping: saved });
         this.patch({ mapping: saved, remapping: null });
       })
-      .catch(() => this.patch({ remapping: null }));
+      .catch(() => {
+        if (token === this.remapToken) this.patch({ remapping: null });
+      });
+  }
+
+  private cancelRemap(): void {
+    if (!this.m.remapping) return;
+    this.remapToken++;
+    this.d.input.cancelCapture();
+    this.patch({ remapping: null });
   }
 
   resetMapping(): void {

@@ -364,6 +364,33 @@ describe('input hub: gamepad', () => {
     f.frame();
     expect(events.map((e) => e.action)).toEqual(['INTERACT']);
   });
+
+  it('cancelCapture disarms the capture: the next press is an ordinary press', async () => {
+    const { f, hub, events } = setup();
+    const pad = makePad();
+    f.pads[0] = pad;
+    f.frame();
+    const p = hub.captureNextButton();
+    hub.cancelCapture();
+    await expect(p).rejects.toThrow();
+    pad.buttons[3] = { pressed: true, value: 1 };
+    f.frame();
+    expect(events.map((e) => e.action)).toEqual(['DEVICE']);
+    expect(() => hub.cancelCapture()).not.toThrow();
+  });
+
+  it('only one capture is armed at a time: a new one rejects the old', async () => {
+    const { f, hub } = setup();
+    const pad = makePad();
+    f.pads[0] = pad;
+    f.frame();
+    const first = hub.captureNextButton();
+    const second = hub.captureNextButton();
+    await expect(first).rejects.toThrow();
+    pad.buttons[5] = { pressed: true, value: 1 };
+    f.frame();
+    await expect(second).resolves.toBe(5);
+  });
 });
 
 describe('input hub: touch and lifecycle', () => {

@@ -1,5 +1,12 @@
 // Content model (ARCHITECTURE §4). Pure types: no Phaser, no DOM.
 // Story data is typed TypeScript; the validator (tools/validate.ts) checks it against these rules.
+import type { AssetId } from './generated/assets';
+
+export type { AssetId };
+/** Background markers the Director resolves: keep the current picture, or the girl's epilogue picture. */
+export type StageBg = AssetId | 'CURRENT' | 'EPILOGUE';
+/** Cast markers the Director resolves: the two teammates and the San Jacinto companion. */
+export type CastAsset = AssetId | 'T1' | 'T2' | 'COMPANION';
 
 export type CharacterId = 'rowan' | 'morgan' | 'ellis';
 export const CHARACTERS: readonly CharacterId[] = ['rowan', 'morgan', 'ellis'];
@@ -115,12 +122,12 @@ export type Line = {
 };
 
 export type StageSpec = {
-  bg: string;
-  fg?: string;
+  bg: StageBg;
+  fg?: AssetId;
   camera?: 'still' | 'pan_left' | 'pan_right' | 'push_in';
-  cast?: { asset: string; at: 'left' | 'center' | 'right' }[];
-  propCard?: string;
-  portrait?: string;
+  cast?: { asset: CastAsset; at: 'left' | 'center' | 'right' }[];
+  propCard?: AssetId;
+  portrait?: AssetId;
   fx?: ('smoke' | 'vortex' | 'echo_tint' | 'lantern' | 'spin')[];
   transition?: 'ink' | 'page' | 'skip_flash' | 'cut';
 };
@@ -187,6 +194,16 @@ export type QteNode = Base & {
   stage: StageSpec;
   qteId: QteId;
   prompt: string;
+  /**
+   * Staged QTEs: one prompt per stage, word for word from the script (① ② ③ …). The overlay shows
+   * one at a time. When a run has fewer stages than prompts, the last prompt stays on the last stage.
+   */
+  stagePrompts?: string[];
+  /**
+   * Lines between tries of a QTE the engine retries by itself (S_EXTRACT): after the lab boost and
+   * after Ellis's second chance. Shown instead of the generic lab notice.
+   */
+  retryLines?: { labBoost?: Line[]; recovery?: Line[] };
   leadIn?: Line[];
   onSuccess: Branch;
   onFail: Branch;
@@ -235,7 +252,7 @@ export type Puzzle = {
   discipline: 'chemistry' | 'physics' | 'biology';
   title: string;
   place: string;
-  picture: string;
+  picture: AssetId;
   question: string;
   answers: Record<AnswerSlot, PuzzleAnswer>;
   hints: [string, string];
@@ -278,9 +295,9 @@ export type CharacterDef = {
   qteMultiplier: Partial<Record<QteCategory, number>>;
   teammates: [CharacterId, CharacterId];
   portraitPrefix: string;
-  selectArt: string;
-  epilogueArt: string;
-  bodyArt: string;
+  selectArt: AssetId;
+  epilogueArt: AssetId;
+  bodyArt: AssetId;
 };
 
 // ---------- journal ----------

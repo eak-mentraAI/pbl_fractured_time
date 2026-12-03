@@ -8,7 +8,7 @@
 // Files whose output is newer than the source are skipped, so reruns are fast.
 // Fails (exit 1) if the shipped images add up to more than the 45 MB budget.
 
-import { readdir, stat, mkdir, writeFile, unlink } from 'node:fs/promises';
+import { readdir, readFile, stat, mkdir, writeFile, unlink } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,6 +74,16 @@ function targetSize(w, h, fit) {
   return { w: Math.round(w * scale), h: Math.round(h * scale) };
 }
 
+/** Cut-outs the game expects: one per art/characters/*_body.png (the cut-out itself lives in art/cutouts). */
+async function expectedCutouts() {
+  const dir = join(ART, 'characters');
+  if (!existsSync(dir)) return [];
+  return (await readdir(dir))
+    .filter((n) => /_body\.png$/.test(n))
+    .map((n) => basename(n, '.png'))
+    .sort();
+}
+
 async function listJobs() {
   const jobs = [];
   for (const folder of ['scenes', 'foreground', 'characters', 'props', 'ui', 'cutouts']) {
@@ -131,7 +141,7 @@ function mb(bytes) {
   return (bytes / 1024 / 1024).toFixed(1);
 }
 
-async function writeIndex(jobs) {
+async function writeIndex(jobs, pending) {
   const rows = [];
   for (const job of [...jobs].sort((a, b) => a.id.localeCompare(b.id))) {
     const { w, h } = await dimensions(job);
@@ -152,19 +162,47 @@ async function writeIndex(jobs) {
     "  | 'cutout'",
     "  | 'group';",
     '',
+    '/** Pictures this build ships (public/assets). */',
     'export const ASSETS = {',
     ...rows,
     '} as const satisfies Record<string, { url: string; w: number; h: number; kind: AssetKind }>;',
     '',
-    'export type AssetId = keyof typeof ASSETS;',
+    '/**',
+    ' * Cut-outs the story uses that are not in art/cutouts yet (waiting for approval, WP-02).',
+    ' * They are valid IDs for the content, but not shipped: the stage shows a portrait card instead.',
+    ' */',
+    `export const PENDING_CUTOUTS = [${pending.map((id) => `'${id}'`).join(', ')}] as const;`,
+    '',
+    '/** Every picture ID the content may name: shipped pictures plus cut-outs still waiting. */',
+    'export type AssetId = keyof typeof ASSETS | (typeof PENDING_CUTOUTS)[number];',
     '',
   ].join('\n');
   await mkdir(dirname(INDEX), { recursive: true });
+  // Leave the file alone when nothing changed, so watchers do not reload for nothing.
+  if (existsSync(INDEX) && (await readFile(INDEX, 'utf8')) === text) return;
   await writeFile(INDEX, text);
+}
+
+/** Print a loud notice naming every cut-out that is missing, so a fresh clone does not ship them silently. */
+function warnPending(pending, loud) {
+  if (!pending.length) return;
+  if (!loud) {
+    console.warn(`note: ${pending.length} cut-out(s) missing from art/cutouts, shown as portrait cards: ${pending.join(', ')}`);
+    return;
+  }
+  const bar = '!'.repeat(72);
+  console.warn(`\n${bar}`);
+  console.warn(`!! ${pending.length} CUT-OUT(S) MISSING from art/cutouts/ — NOT SHIPPED.`);
+  console.warn('!! The game will show a portrait card instead of the full figure for:');
+  for (const id of pending) console.warn(`!!   - ${id}  (expected art/cutouts/${id}.png)`);
+  console.warn('!! Make them with tools/cut_bodies.py and have a person approve them (WP-02).');
+  console.warn(`${bar}\n`);
 }
 
 async function main() {
   const jobs = await listJobs();
+  const shippedCutouts = new Set(jobs.filter((j) => j.kind === 'cutout').map((j) => j.id));
+  const pending = (await expectedCutouts()).filter((id) => !shippedCutouts.has(id));
 
   if (!indexOnly) {
     await mkdir(OUT, { recursive: true });
@@ -188,8 +226,9 @@ async function main() {
     }
   }
 
-  await writeIndex(jobs);
+  await writeIndex(jobs, pending);
   console.log(`wrote ${INDEX.slice(ROOT.length + 1)} (${jobs.length} assets)`);
+  warnPending(pending, !indexOnly);
 
   if (indexOnly) return;
 

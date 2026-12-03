@@ -354,6 +354,10 @@ describe('rhythm', () => {
     expect(h.run.view().progress).toBe(before);
     expect(await h.result()).toBe('pending');
     h.run.resume();
+    // Held keys are forgotten across a pause (FIX-3): the fill waits for a fresh press.
+    h.advance(500);
+    expect(h.run.view().progress).toBe(before);
+    h.down('CONFIRM');
     h.advance(4100);
     expect(await h.result()).toBe(true);
   });

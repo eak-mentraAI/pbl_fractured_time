@@ -7,7 +7,7 @@ import type { Action } from '../../systems/input/types';
 import type { Speech } from '../../systems/speech/index';
 import { AssetImg, Glyph, RippleMark, SLOT_ACTION, SpeakButton } from './common';
 import { useLayer } from './focus';
-import type { UiActions, UiModel } from './model';
+import { REVEAL_MS, type ChoiceClock, type Store, type UiActions, type UiModel } from './model';
 import { EMBLEM, EMBLEM_ART, SYSTEM } from './text';
 
 type Base = { m: UiModel; a: UiActions; speech: Speech; paused: boolean };
@@ -65,14 +65,18 @@ function PlayYesNo(props: Base & { text: string; yes: string; no: string; onAnsw
   const { m, speech } = props;
   const ref = useRef<HTMLDivElement>(null);
   const done = useRef(false);
+  // Taps during the reveal are ignored (the Director already drops A/B/X/Y presses then).
+  const shown = useRef(false);
   const answer = (y: boolean) => {
-    if (done.current) return;
+    if (done.current || !shown.current) return;
     done.current = true;
     speech.cancel();
     props.onAnswer(y);
   };
   useEffect(() => {
     if (m.profile.settings.readToMe && m.speechAvailable) speech.speak(props.text);
+    const t = window.setTimeout(() => (shown.current = true), REVEAL_MS);
+    return () => window.clearTimeout(t);
   }, []);
   useLayer(ref, {
     z: 1,
@@ -181,53 +185,28 @@ export function Notice({ req, m, a, speech }: Base & { req: Extract<Request, { k
 
 const ACTION_SLOT: Partial<Record<Action, string>> = { CONFIRM: 'A', EVADE: 'B', INTERACT: 'X', DEVICE: 'Y' };
 
-export function ChoiceCards({ req, m, a, speech, paused }: Base & { req: Extract<Request, { kind: 'choice' }> }) {
+export function ChoiceCards({ req, m, a, speech, clock }: Base & { req: Extract<Request, { kind: 'choice' }>; clock: Store<ChoiceClock | null> }) {
   const ref = useRef<HTMLDivElement>(null);
-  const mult = m.profile.settings.timerMultiplier;
-  const total = req.timerMs === null ? null : req.timerMs * mult;
-  const [elapsed, setElapsed] = useState(0);
-  const [shown, setShown] = useState(false);
+  // The Director keeps the timer (it pauses for overlays, portrait, a hidden page and Read-to-me) and
+  // sends the time-out itself; this screen only draws it.
+  const [c, setC] = useState<ChoiceClock | null>(clock.get());
+  useEffect(() => clock.subscribe(() => setC(clock.get())), []);
+  const total = c?.totalMs ?? null;
+  const elapsed = c?.elapsedMs ?? 0;
   const done = useRef(false);
-  const pausedRef = useRef(paused);
-  pausedRef.current = paused;
   const readText = [req.prompt, ...req.options.map((o) => `${o.slot}. ${o.label}`)].join(' ');
 
-  const choose = (o: ResolvedOption | null, timedOut = false) => {
-    if (done.current) return;
+  const choose = (o: ResolvedOption) => {
+    // Nothing counts until the options are fully shown.
+    if (done.current || !clock.get()?.shown) return;
     done.current = true;
     speech.cancel();
-    a.send({ type: 'chose', optionId: o ? o.id : '', timedOut, atMs: Math.round(elapsed) });
+    a.send({ type: 'chose', optionId: o.id, timedOut: false, atMs: Math.round(clock.get()?.elapsedMs ?? 0) });
   };
 
-  // The prompt is "fully shown" after a short reveal; Read-to-me must also finish before the timer runs.
   useEffect(() => {
     if (m.profile.settings.readToMe && m.speechAvailable) speech.speak(readText);
-    const t = window.setTimeout(() => setShown(true), 450);
-    return () => window.clearTimeout(t);
   }, []);
-
-  useEffect(() => {
-    if (total === null || !shown) return;
-    let last = performance.now();
-    let acc = elapsed;
-    let raf = 0;
-    const tick = () => {
-      const now = performance.now();
-      const dt = now - last;
-      last = now;
-      if (!pausedRef.current && !speech.speaking()) {
-        acc += dt;
-        setElapsed(acc);
-        if (acc >= total) {
-          choose(null, true);
-          return;
-        }
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [shown]);
 
   useLayer(ref, {
     z: 1,

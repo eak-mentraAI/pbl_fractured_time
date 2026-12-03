@@ -1,6 +1,7 @@
 // "Read to me" (TECH_SPEC §10): a thin speechSynthesis wrapper.
 // The voice is chosen after `voiceschanged` (with a fallback poll), the first speak() must come from a tap,
-// long text is split into sentences, and `available` is false when the device has no voice (hide 🔊).
+// long text is split into sentences, and `available` is false when the device has no on-device English
+// voice (hide 🔊). Network voices are never used.
 
 export interface Speech {
   readonly available: boolean;
@@ -28,6 +29,16 @@ function clean(text: string): string {
   return text.replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * The voice to read with: an English voice that runs on the device. Offline means offline, so a
+ * network voice (localService false, which sends the text to a server) is never used, even as a
+ * fallback. Returns null when there is none, and then `available` is false and 🔊 is hidden.
+ */
+export function pickLocalVoice(voices: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  const local = voices.filter((v) => v.localService === true && /^en(-|_|$)/i.test(v.lang));
+  return local.find((v) => /^en[-_]US$/i.test(v.lang)) ?? local[0] ?? null;
+}
+
 export function createSpeech(win: Window | undefined = typeof window !== 'undefined' ? window : undefined): Speech {
   const synth = win?.speechSynthesis;
   const Utter = (win as (Window & { SpeechSynthesisUtterance?: typeof SpeechSynthesisUtterance }) | undefined)
@@ -41,14 +52,7 @@ export function createSpeech(win: Window | undefined = typeof window !== 'undefi
 
   const pickVoice = () => {
     if (!synth) return;
-    const voices = synth.getVoices();
-    const en = voices.filter((v) => /^en(-|_|$)/i.test(v.lang));
-    voice =
-      en.find((v) => /en[-_]US/i.test(v.lang) && v.localService) ??
-      en.find((v) => v.localService) ??
-      en[0] ??
-      voices[0] ??
-      null;
+    voice = pickLocalVoice(synth.getVoices());
     const next = !!voice;
     if (next !== available) {
       available = next;

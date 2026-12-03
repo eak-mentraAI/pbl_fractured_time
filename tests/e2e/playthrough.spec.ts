@@ -1,16 +1,12 @@
-// Scripted full runs with the keyboard (TECH_SPEC §15): one per character, auto-succeed on.
+// Scripted runs with the keyboard (TECH_SPEC §15, WP-12, WP-20, FIX-9): a full story run and a demo run
+// for each girl, on WebKit (the iPad's engine), auto-succeed QTEs and reduced motion for speed.
 // The test reads the current engine request through the VITE_E2E-only window.__ft hook to decide
-// which key to press, and drives the game only with real key presses.
+// which key to press, and drives the game only with real key presses. Each run must reach an ending
+// screen and record it in the profile; running out of steps is a failure.
 import { expect, test, type Page } from '@playwright/test';
+import { gameReady, newRun, noForeign, watchRequests, type Req } from './helpers';
 
 test.describe.configure({ timeout: 900_000 });
-
-type Req = { kind: string; [k: string]: unknown };
-declare global {
-  interface Window {
-    __ft?: { state(): { screen: string; profile: { endingsSeen: string[] } }; request(): Req | null; setSetting(k: string, v: unknown): void };
-  }
-}
 
 async function req(page: Page): Promise<{ screen: string; r: Req | null; line: string | null }> {
   return page.evaluate(() => ({
@@ -22,20 +18,39 @@ async function req(page: Page): Promise<{ screen: string; r: Req | null; line: s
 
 const KEY: Record<string, string> = { A: '1', B: '2', X: '3', Y: '4' };
 
-async function playToEnd(page: Page, prefer: Record<string, string>) {
-  const offRequests: string[] = [];
-  page.on('request', (r) => {
-    if (!/^(http:\/\/localhost:4173|blob:|data:)/.test(r.url())) offRequests.push(r.url());
-  });
+/** On the ending screen, move focus to the "home" button with the arrow keys and press it. */
+async function homeFromEnding(page: Page) {
+  const focused = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.testid ?? '');
+  if (!(await focused()).startsWith('recap-')) await page.keyboard.press('Enter'); // first A focuses the buttons
+  for (let i = 0; i < 6 && (await focused()) !== 'recap-home'; i++) await page.keyboard.press(i < 3 ? 'ArrowDown' : 'ArrowRight');
+  if ((await focused()) === 'recap-home') await page.keyboard.press('Enter');
+}
+
+/**
+ * Plays until an ending screen is shown and the game is back at the title. Returns the ending.
+ * Throws if it gets stuck or runs out of steps before reaching an ending.
+ */
+async function playToEnd(page: Page, prefer: Record<string, string>, maxSteps = 3000): Promise<string> {
   let last = '';
-  let same = 0;
-  for (let i = 0; i < 3000; i++) {
+  let since = Date.now();
+  let ending: string | null = null;
+  for (let i = 0; i < maxSteps; i++) {
     const { screen, r, line } = await req(page);
     const sig = JSON.stringify([screen, line, r]);
-    same = sig === last ? same + 1 : 0;
+    if (sig !== last) since = Date.now();
+    else {
+      // Choices and answers ignore presses until they are fully shown (and a held key must be
+      // released first), so give the same screen a moment before pressing again.
+      if (Date.now() - since > 20_000) throw new Error(`stuck on ${sig.slice(0, 300)}`);
+      await page.waitForTimeout(100);
+    }
+    if (process.env.PT_DEBUG && sig !== last) console.log(i, sig.slice(0, 160));
     last = sig;
-    if (same > 60) throw new Error(`stuck on ${sig.slice(0, 300)}`);
-    if (screen === 'title' && i > 5) break;
+    if (r?.kind === 'ending') ending = r.ending as string;
+    if (screen === 'title' && i > 5) {
+      if (!ending) throw new Error('back at the title without reaching an ending');
+      return ending;
+    }
     if (!r) {
       await page.keyboard.press('Enter');
       continue;
@@ -59,6 +74,9 @@ async function playToEnd(page: Page, prefer: Record<string, string>) {
       case 'qte':
         await page.waitForTimeout(250); // auto-succeed animation
         break;
+      case 'ending':
+        await homeFromEnding(page);
+        break;
       case 'lines':
         // A completes the typed line, A again advances.
         await page.keyboard.press('Enter');
@@ -69,31 +87,39 @@ async function playToEnd(page: Page, prefer: Record<string, string>) {
         await page.waitForTimeout(30);
     }
   }
-  expect(offRequests, 'no request may leave the origin').toEqual([]);
+  throw new Error(`ran out of steps (${maxSteps}) before reaching an ending`);
 }
+
+async function start(page: Page, who: 'rowan' | 'morgan' | 'ellis', mode: 'story' | 'demo') {
+  await page.goto('./');
+  await gameReady(page);
+  await page.evaluate(() => {
+    window.__ft!.setSetting('autoSucceedQte', true);
+    window.__ft!.setSetting('reducedMotion', true);
+  });
+  await newRun(page, who, mode);
+}
+
+const FULL_ENDINGS = ['home_early', 'observer', 'protector', 'stranded', 'stuck'];
 
 for (const who of ['rowan', 'morgan', 'ellis'] as const) {
-  test(`full story run as ${who} (keyboard, auto-succeed)`, async ({ page }) => {
-    await page.goto('./');
-    await page.waitForFunction(() => !!window.__ft);
-    await page.evaluate(() => window.__ft!.setSetting('autoSucceedQte', true));
-    await page.getByTestId('title-new').click();
-    await page.getByTestId('mode-story').click();
-    await page.getByTestId(`select-${who}`).click();
-    await page.getByTestId('confirm-start').click();
-    await playToEnd(page, { CHECKPOINT: 'CHECKPOINT_B' });
-    const ends = await page.evaluate(() => window.__ft!.state().profile.endingsSeen);
-    expect(ends.some((e) => e.startsWith(who))).toBe(true);
-  });
+  for (const mode of ['story', 'demo'] as const) {
+    test(`${mode} run as ${who} reaches an ending (keyboard, auto-succeed)`, async ({ page, context, browserName }) => {
+      test.skip(browserName !== (process.env.PT_BROWSER ?? 'webkit'), 'full runs are long; they run on WebKit, the iPad engine');
+      const foreign = watchRequests(context);
+      await start(page, who, mode);
+      const ending = await playToEnd(page, mode === 'story' ? { CHECKPOINT: 'CHECKPOINT_B' } : {});
+      expect(FULL_ENDINGS).toContain(ending);
+      const seen = await page.evaluate(() => window.__ft!.state().profile.endingsSeen);
+      expect(seen).toContain(`${who}:${ending}`);
+      noForeign(foreign);
+    });
+  }
 }
 
-test('demo run reaches an ending', async ({ page }) => {
-  await page.goto('./');
-  await page.waitForFunction(() => !!window.__ft);
-  await page.evaluate(() => window.__ft!.setSetting('autoSucceedQte', true));
-  await page.getByTestId('title-new').click();
-  await page.getByTestId('mode-demo').click();
-  await page.getByTestId('select-morgan').click();
-  await page.getByTestId('confirm-start').click();
-  await playToEnd(page, {});
+test('proof the test can fail: a run capped at 10 steps does not count as finished', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough to show the test is not vacuous');
+  test.fail(true, 'expected to fail: 10 steps cannot reach an ending');
+  await start(page, 'rowan', 'demo');
+  await playToEnd(page, {}, 10);
 });

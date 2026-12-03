@@ -36,8 +36,13 @@ export interface SaveStore {
   save(slot: SlotId, session: Session, label: string): Promise<void>;
   /** Falls back to the backup if the current record fails validation. Null if empty. */
   load(slot: SlotId): Promise<SaveRecord | null>;
+  /** The previous good record only (used when the current one loads but can't be resumed). Null if none. */
+  loadBackup(slot: SlotId): Promise<SaveRecord | null>;
   list(): Promise<SlotSummary[]>;
   remove(slot: SlotId): Promise<void>;
   exportSlot(slot: SlotId): Promise<string>; // JSON text
+  /** Imported records are re-stamped with the current time. */
   importSlot(slot: SlotId, json: string): Promise<void>;
+  /** False for the in-memory fallback used when IndexedDB can't open: nothing survives a reload. */
+  readonly persistent: boolean;
 }

@@ -1,28 +1,48 @@
 // The ending / recap screen (script 08 RECAP SCREEN), built from request.recap.
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import type { Request } from '../../core/engine';
 import type { Speech } from '../../systems/speech/index';
 import { AssetImg, Glyph, SpeakButton } from './common';
 import { useLayer } from './focus';
-import type { UiActions, UiModel } from './model';
+import { REVEAL_MS, type UiActions, type UiModel } from './model';
 import { EMBLEM, EMBLEM_ART, RECAP } from './text';
 
 export function Recap({ req, m, a, speech }: { req: Extract<Request, { kind: 'ending' }>; m: UiModel; a: UiActions; speech: Speech }) {
   const ref = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const openedAt = useRef(performance.now());
   const r = req.recap;
-  useLayer(ref, { z: 1 });
   const endings = new Set(m.profile.endingsSeen).size;
   const ch = m.session?.state.character_id ?? m.character;
   const readText = [r.card, r.sub, RECAP.why, r.why, ...r.keyChoices].join('. ');
+  // Read to me works here like everywhere else; the first A press moves focus to the first button.
+  useLayer(ref, {
+    z: 1,
+    autoFocus: false,
+    handler: (e) => {
+      if (e.down && e.action === 'READ_ALOUD') return speech.speak(readText), true;
+      // A presses still arriving from the last line don't act on the recap (03-F6).
+      if (e.action === 'CONFIRM' && performance.now() - openedAt.current < REVEAL_MS) return true;
+      return false;
+    },
+  });
+  // Open at the top with the ending's name in view (04-F6).
+  useEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0;
+    title.current?.focus({ preventScroll: true });
+  }, []);
   const buttons = r.buttons.filter((b) => b !== 'replaySanJacinto' || m.hasSanJacinto);
   return (
     <div class="screen recap-screen" ref={ref} data-testid="ending" data-ending={r.ending}>
-      <div class="recap paper-panel">
+      <div class="recap paper-panel" ref={panel}>
         <p class="recap-heading">{RECAP.heading}</p>
         <div class="recap-card">
           <AssetImg id={EMBLEM_ART[ch]} alt={EMBLEM[ch]} class="recap-emblem" />
           <div>
-            <h2 class="display">{r.card}</h2>
+            <h2 class="display" ref={title} tabIndex={-1} data-testid="recap-title">
+              {r.card}
+            </h2>
             <p class="card-sub">{r.sub}</p>
           </div>
           <SpeakButton speech={speech} available={m.speechAvailable} text={readText} />

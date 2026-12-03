@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
 import { initialRunState, type Session } from '../../src/core/state';
-import { defaultProfile, migrate, openSaveStore, SCHEMA_VERSION } from '../../src/storage';
+import { createMemorySaveStore, defaultProfile, migrate, openSaveStore, openSaveStoreOrMemory, SCHEMA_VERSION } from '../../src/storage';
 
 let dbCounter = 0;
 const freshName = () => `test-saves-${++dbCounter}`;
@@ -65,16 +65,20 @@ describe('save store', () => {
     expect(rec!.contentVersion).toBe('old');
   });
 
-  it('export then import roundtrips', async () => {
-    const store = await openSaveStore(freshName());
+  it('export then import roundtrips, and the import is re-stamped with the time it was imported', async () => {
+    const store = await openSaveStore(freshName(), { now: () => 5_000 });
     const s = makeSession('s2_alamo');
     await store.save('san_jacinto', s, 'San Jacinto');
     const json = await store.exportSlot('san_jacinto');
-    const other = await openSaveStore(freshName());
+    const other = await openSaveStore(freshName(), { now: () => 9_000 });
     await other.importSlot(1, json);
     const a = await store.load('san_jacinto');
     const b = await other.load(1);
-    expect(b).toEqual(a);
+    expect(b).toEqual({ ...a, timestamp: 9_000 });
+    // A file stamped far in the future can't pin Continue to itself.
+    const future = JSON.stringify({ record: { ...a, timestamp: 99_999_999_999_999 } });
+    await other.importSlot(3, future);
+    expect((await other.load(3))!.timestamp).toBe(9_000);
     await expect(other.importSlot(2, '{not json')).rejects.toThrow();
     await expect(other.importSlot(2, JSON.stringify({ record: { schemaVersion: 99 } }))).rejects.toThrow();
     expect(await other.load(2)).toBeNull();
@@ -107,5 +111,55 @@ describe('save store', () => {
     expect(() => migrate({})).toThrow();
     expect(() => migrate({ schemaVersion: SCHEMA_VERSION + 1 })).toThrow();
     expect(migrate({ schemaVersion: 1 })).toEqual({ schemaVersion: 1 });
+  });
+});
+
+describe('backup, fallback store', () => {
+  it('loadBackup returns only the previous good record', async () => {
+    const store = await openSaveStore(freshName());
+    expect(await store.loadBackup(1)).toBeNull();
+    await store.save(1, makeSession('first'), 'one');
+    expect(await store.loadBackup(1)).toBeNull();
+    await store.save(1, makeSession('second'), 'two');
+    expect((await store.loadBackup(1))!.session.nodeId).toBe('first');
+    expect(store.persistent).toBe(true);
+  });
+
+  it('the memory store behaves like the real one, without lasting', async () => {
+    const store = createMemorySaveStore({ contentVersion: 'm', now: () => 7 });
+    expect(store.persistent).toBe(false);
+    const s = makeSession('mem');
+    await store.save(2, s, 'mem');
+    await store.save(2, makeSession('mem2'), 'mem2');
+    expect((await store.load(2))!.session.nodeId).toBe('mem2');
+    expect((await store.loadBackup(2))!.session).toEqual(s);
+    expect(await store.list()).toEqual([{ slot: 2, label: 'mem2', character: 'morgan', nodeId: 'mem2', timestamp: 7 }]);
+    const p = defaultProfile(false);
+    p.tutorialCompleted = true;
+    await store.saveProfile(p);
+    expect((await store.loadProfile()).tutorialCompleted).toBe(true);
+    await store.remove(2);
+    expect(await store.load(2)).toBeNull();
+  });
+
+  it('openSaveStoreOrMemory falls back to memory when IndexedDB will not open', async () => {
+    const g = globalThis as { indexedDB?: unknown };
+    const real = g.indexedDB;
+    g.indexedDB = {
+      open() {
+        throw new Error('IndexedDB is disabled');
+      },
+    };
+    try {
+      await expect(openSaveStore(freshName())).rejects.toThrow();
+      const store = await openSaveStoreOrMemory(freshName(), { classBuild: true });
+      expect(store.persistent).toBe(false);
+      expect((await store.loadProfile()).settings.classroomMode).toBe(true);
+      await store.save(1, makeSession('x'), 'x');
+      expect((await store.load(1))!.label).toBe('x');
+    } finally {
+      g.indexedDB = real;
+    }
+    expect((await openSaveStoreOrMemory(freshName())).persistent).toBe(true);
   });
 });

@@ -6,6 +6,7 @@ import type { ContentPack, Line, PuzzleId, StoryNode } from '../../content/schem
 import { Star } from './common';
 import { Modal } from './Overlays';
 import type { UiActions, UiModel } from './model';
+import { leadIn } from './present';
 import { ARCHIVE, HISTORY_GLOSSARY, NOTEBOOK, PEOPLE, SYSTEM, TITLE, trustWord } from './text';
 
 type Tab = 'people' | 'archive' | 'notebook' | 'glossary';
@@ -174,11 +175,15 @@ function Archive({ m, pack }: { m: UiModel; pack: ContentPack }) {
           <article key={r.id} class="record">
             <h4>{r.title}</h4>
             {rec.where && <p class="where">{rec.where}</p>}
-            {r.fact.map((f, i) => (
-              <p key={`f${i}`}>
-                <span class="label fact">{SYSTEM.fact}</span> {f}
-              </p>
-            ))}
+            {r.fact.map((f, i) => {
+              // "Still debated:", "Bigger picture:", "Based on fact:" keep their own words as the label.
+              const { lead, rest } = leadIn(f);
+              return (
+                <p key={`f${i}`} data-testid="record-paragraph">
+                  {lead ? <span class="label lead">{lead}</span> : <span class="label fact">{SYSTEM.fact}</span>} {rest}
+                </p>
+              );
+            })}
             {r.dramatized?.map((d, i) => (
               <p key={`d${i}`}>
                 <span class="label dram">{SYSTEM.dramatized}</span> {d}

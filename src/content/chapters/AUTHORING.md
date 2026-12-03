@@ -35,7 +35,8 @@ export const nodes: StoryNode[] = [ ... ];
 | `[if Time Ripples ≥ 40]` | `{ when: gte('timeline_risk', 40) }` |
 | `[if S_TRICK ✓]` | `{ when: { qte: 'S_TRICK', result: 'success' } }` |
 | `[hard]` | `{ hard: true }` · `[full only]` → `{ fullOnly: true }` · `[demo]` → `{ demoOnly: true }` |
-| `TOAST: Jonah will remember that.` / `Josefa will remember that.` / `🌀 Time ripples.` / meter toasts | **drop** (the engine makes these from state changes) |
+| `TOAST: Jonah will remember that.` / `Josefa will remember that.` / a bare `🌀 Time ripples.` / meter toasts | **drop** (the engine makes these from state changes) |
+| a 🌀 toast with more words (`🌀 Time ripples. Jonah will remember that.`) | `toast('…')` with the full script text: a named 🌀 toast replaces the generic one in the same step |
 | a named toast (`Teniente Ortiz will remember you.`, `The volunteers trust you a little more.`) | `toast('…')` effect |
 | `📜 Archive: …` | `record('id')` effect (the record IDs are in `schema.ts`) — no line |
 | chapter card (`### C1_CARD`, `**Card:** …`) | `kind: 'card'` with `title`, `dateLine` |

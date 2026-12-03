@@ -17,10 +17,10 @@ import {
   record,
   toast,
 } from '../dsl';
-import type { StoryNode } from '../schema';
+import type { StageSpec, StoryNode } from '../schema';
 
 const ch = 'c1';
-const town = { bg: 'g01_gonzales_town' };
+const town: StageSpec = { bg: 'g01_gonzales_town' };
 
 export const nodes: StoryNode[] = [
   {
@@ -39,7 +39,7 @@ export const nodes: StoryNode[] = [
     stage: town,
     lines: ls('C1_ENTRY', [
       n('Log cabins. In the road, an ox cart with a very small brass cannon.'),
-      you('neutral', 'All this fuss over that?', {
+      you('neutral', 'All this fuss over *that*?', {
         v: {
           R: 'Why does everyone keep watching the river?',
           M: 'Little kids, right in the middle of this.',
@@ -52,7 +52,7 @@ export const nodes: StoryNode[] = [
       say('WILL', 'nervous', "Will Carter. I'm s'posed to guard. Never guarded anything.", {
         when: { not: is('cover_identity', 'confused') },
       }),
-      extra('Townswoman', "That's her. The strange girl from tomorrow.", {
+      extra('Townswoman', "That's her. The strange girl from *tomorrow*.", {
         when: is('cover_identity', 'truth'),
       }),
       extra('Rider', 'You! The one who ran! Well, you ran the right way.', {
@@ -152,7 +152,7 @@ export const nodes: StoryNode[] = [
       say(
         'ORTIZ',
         undefined,
-        "My orders are to take it home without a fight. Half my men are farmers' sons. They fear the rifles too.",
+        "My orders are to take it home *without* a fight. Half my men are farmers' sons. They fear the rifles too.",
       ),
       say(
         'ORTIZ',
@@ -210,7 +210,7 @@ export const nodes: StoryNode[] = [
     onFail: {
       effects: [add('device_integrity', -10)],
       lines: ls('C1_CANNON.fail', [
-        n('The wheel slips. You bump the cart. Something in your pocket goes crack.'),
+        n('The wheel slips. You bump the cart. Something in your pocket goes *crack*.'),
         you('worried', "Please don't be the compass. … It's the compass."),
       ]),
       to: 'C1_EXIT',

@@ -19,6 +19,7 @@ export const TITLE = {
   controller: 'Press any button to connect your controller.',
   offlineReady: '✔ Ready to play offline',
   offlineDownloading: (pct: number) => `Still downloading the story… ${pct}%`,
+  offlineRetry: 'Try again', // written by the builder (D8)
 };
 
 export const MODE = {

@@ -13,6 +13,12 @@ const PURE_BANNED = {
   ],
 };
 
+// Offline means offline: no hard-coded remote URLs in runtime code, in plain or template strings.
+const NO_REMOTE_URLS = [
+  { selector: 'Literal[value=/^(https?|wss?):\\/\\//i]', message: 'No remote URLs at runtime (offline game).' },
+  { selector: 'TemplateElement[value.raw=/(https?|wss?):\\/\\//i]', message: 'No remote URLs at runtime (offline game).' },
+];
+
 export default tseslint.config(
   { ignores: ['dist/**', 'node_modules/**', 'public/**', 'docs/**', 'art/**', 'coverage/**', 'src/content/generated/**', 'playwright-report/**', 'test-results/**', 'dev-dist/**'] },
   js.configs.recommended,
@@ -22,18 +28,20 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'off',
-      // Offline means offline: no hard-coded remote URLs in runtime code.
-      'no-restricted-syntax': [
-        'error',
-        { selector: "Literal[value=/^https?:\\/\\//]", message: 'No remote URLs at runtime (offline game).' },
-      ],
+      'no-restricted-syntax': ['error', ...NO_REMOTE_URLS],
     },
   },
   {
     files: ['src/core/**', 'src/content/**'],
     rules: {
       'no-restricted-imports': ['error', PURE_BANNED],
-      'no-restricted-globals': ['error', 'window', 'document', 'performance', 'navigator', 'localStorage', 'Date'],
+      'no-restricted-syntax': [
+        'error',
+        ...NO_REMOTE_URLS,
+        // import('phaser'), import('../app/…'): pure layers never load modules at run time.
+        { selector: 'ImportExpression', message: 'src/core and src/content must stay pure (no dynamic import).' },
+      ],
+      'no-restricted-globals': ['error', 'window', 'document', 'performance', 'navigator', 'localStorage', 'Date', 'globalThis', 'self'],
       'no-restricted-properties': ['error', { object: 'Math', property: 'random', message: 'Core is deterministic.' }],
     },
   },

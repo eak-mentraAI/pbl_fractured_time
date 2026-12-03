@@ -36,6 +36,10 @@ User decisions in `TODO.md` §0 → `docs/GAME_STATE.md` → `docs/script/` → 
 | `npm run assets` | Build shipped images from `art/` |
 | `npm run graph` | Story graph to `docs/generated/` |
 | `npm run e2e` | Playwright runs |
+| `npm run export-script` | Readable script and the screen-words list to `docs/generated/` |
+| `npm run assets:index` | Fast: only rewrites `src/content/generated/assets.ts` (runs before typecheck, test and validate) |
+| `npm run check:build` | Checks a built `dist/` (precache revisions, size, no dev pages, CSP) |
+| `npm run check:fresh` | Runs `npm ci && npm run check` in a clean copy of what git tracks |
 
 ## Working style
 

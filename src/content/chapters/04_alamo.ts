@@ -41,7 +41,7 @@ export const nodes: StoryNode[] = [
     kind: 'scene',
     stage: { bg: 'a02_alamo_courtyard' },
     lines: ls('C3_ENTRY_INSIDE', [
-      you('worried', "Wait. I'm inside the Alamo."),
+      you('worried', "Wait. I'm *inside* the Alamo."),
       vegaLab('We know. You must be out before March 6. Promise me.'),
       you('determined', 'I promise.'),
       n('Fewer than two hundred defenders, Tejanos among them. Families shelter in the church.'),
@@ -180,7 +180,14 @@ export const nodes: StoryNode[] = [
         id: 'C3_COURIER_B',
         slot: 'B',
         label: 'Warn him what will happen here',
-        effects: [set('courier_plan', 'leave_alone'), add('courier_trust', 2), add('suspicion', 15), add('timeline_risk', 25)],
+        effects: [
+          set('courier_plan', 'leave_alone'),
+          add('courier_trust', 2),
+          add('suspicion', 15),
+          add('timeline_risk', 25),
+          // Script toast; it replaces the generic 🌀 and Jonah toasts (GAME_STATE §4: one toast).
+          toast('🌀 Time ripples. Jonah will remember that.'),
+        ],
         lines: ls('C3_COURIER.B', [
           you('worried', 'Jonah. This fort is going to fall. No more help is coming.'),
           say('JONAH', 'scared', "How can you know that? … You said it like you'd seen it. I'll go."),
@@ -244,8 +251,7 @@ export const nodes: StoryNode[] = [
       to: [{ when: is('courier_plan', 'leave_alone'), to: 'C3_RIDE' }, { to: 'PHYS_SOUND' }],
     },
     onRipple: {
-      // NOTE: the 🌀 meter toast comes from the engine; this named toast carries the extra words.
-      effects: [toast('🌀 Time ripples. That idea is about thirty years early.')],
+      // The named 🌀 toast is in the puzzle's rippleExtra (science.ts), so it shows with the answer, once.
       lines: ls('CHEM_WOUNDS.ripple', [
         extra('Doctor', 'Tiny creatures in a cut, causing the rot? Who taught you that?'),
         n('He boils the cloths anyway, then looks at you strangely.'),
@@ -287,7 +293,7 @@ export const nodes: StoryNode[] = [
     ]),
     onCorrect: {
       lines: ls('PHYS_SOUND.ok', [
-        n('Flash… one, two, three, four, five… boom. A mile off. Now.'),
+        n('Flash… one, two, three, four, five… boom. A mile off. *Now.*'),
         // Ellis's Tinkerer rule: any right answer counts as her first try.
         n('You time it so well nobody sees you go.', { when: char('E') }),
       ]),
@@ -304,8 +310,9 @@ export const nodes: StoryNode[] = [
     kind: 'qte',
     stage: { bg: 'a03_alamo_escape', fg: 'f05_wall_edge' },
     qteId: 'C3_ESCAPE',
-    // NOTE: the script has one prompt per stage (① ② ③); a QTE node holds one prompt, so they are joined.
-    prompt: 'Over the rubble! Across the ditch! Into the tall grass!',
+    // The script has one prompt per stage (① ② ③); the overlay shows them one at a time.
+    prompt: 'Over the rubble!',
+    stagePrompts: ['Over the rubble!', 'Across the ditch!', 'Into the tall grass!'],
     onSuccess: {
       effects: [add('device_integrity', 5)],
       lines: ls('C3_ESCAPE.ok', [

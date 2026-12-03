@@ -8,6 +8,7 @@ import type { Speech } from '../../systems/speech/index';
 import { AssetImg, Glyph, SpeakButton, assetInfo } from './common';
 import { useLayer } from './focus';
 import type { UiActions, UiModel } from './model';
+import { emphasis, plainText, revealSpans, type Span } from './present';
 
 const CPS = 40;
 const FF_MS = 90;
@@ -15,6 +16,11 @@ const FF_MS = 90;
 type Props = { lines: ResolvedLine[]; m: UiModel; a: UiActions; speech: Speech; input: InputHub; paused: boolean };
 
 const inBox = (l: ResolvedLine) => l.style !== 'toast' && l.style !== 'stamp' && l.style !== 'dateLine';
+
+/** Script *italics* as <em>; everything else as plain text. */
+function Spans({ spans }: { spans: Span[] }) {
+  return <>{spans.map((x, i) => (x.em ? <em key={i}>{x.text}</em> : x.text))}</>;
+}
 
 export function Dialogue({ lines, m, a, speech, input, paused }: Props) {
   const [i, setI] = useState(0);
@@ -25,6 +31,8 @@ export function Dialogue({ lines, m, a, speech, input, paused }: Props) {
   const seenBefore = useMemo(() => new Set(m.profile.seenDialogueIds), []);
   const line = lines[i];
   const reduced = m.profile.settings.reducedMotion;
+  const spans = useMemo(() => emphasis(line?.text ?? ''), [line?.text]);
+  const plain = useMemo(() => plainText(line?.text ?? ''), [line?.text]);
 
   // Walk past non-box lines; send 'advanced' once all lines are done.
   useEffect(() => {
@@ -46,13 +54,13 @@ export function Dialogue({ lines, m, a, speech, input, paused }: Props) {
     }
     setShown(0);
     a.markSeen(l.id);
-    if (m.profile.settings.readToMe && m.speechAvailable) speech.speak(l.text);
+    if (m.profile.settings.readToMe && m.speechAvailable) speech.speak(plainText(l.text));
   }, [i]);
 
   // Typewriter.
   useEffect(() => {
     if (!line || !inBox(line) || paused) return;
-    const len = line.text.length;
+    const len = plain.length;
     if (shown >= len) return;
     if (reduced) {
       setShown(len);
@@ -84,7 +92,7 @@ export function Dialogue({ lines, m, a, speech, input, paused }: Props) {
 
   const advance = () => {
     if (!line) return;
-    if (shown < line.text.length) setShown(line.text.length);
+    if (shown < plain.length) setShown(plain.length);
     else {
       speech.cancel();
       setI(i + 1);
@@ -104,7 +112,7 @@ export function Dialogue({ lines, m, a, speech, input, paused }: Props) {
           a.openOverlay('compass');
           return true;
         case 'READ_ALOUD':
-          if (line) speech.speak(line.text);
+          if (line) speech.speak(plain);
           return true;
         case 'EVADE':
           return true; // held for fast-forward
@@ -118,7 +126,8 @@ export function Dialogue({ lines, m, a, speech, input, paused }: Props) {
   const isLab = line.style === 'lab';
   const isNarr = line.style === 'narration';
   const hasPortrait = !!line.portrait && !!assetInfo(line.portrait);
-  const done = shown >= line.text.length;
+  const done = shown >= plain.length;
+  const { shown: seen, hidden } = revealSpans(spans, shown);
   return (
     <div ref={ref} class="dialogue-wrap">
       <div
@@ -143,19 +152,52 @@ export function Dialogue({ lines, m, a, speech, input, paused }: Props) {
             </div>
           )}
           <p class="line-text">
-            <span>{line.text.slice(0, shown)}</span>
+            <span>
+              <Spans spans={seen} />
+            </span>
             <span class="unrevealed" aria-hidden="true">
-              {line.text.slice(shown)}
+              <Spans spans={hidden} />
             </span>
           </p>
         </div>
         <div class="dialogue-controls">
-          <SpeakButton speech={speech} available={m.speechAvailable} text={line.text} testid="speak-line" />
+          <SpeakButton speech={speech} available={m.speechAvailable} text={plain} testid="speak-line" />
+          {m.glyphs === 'touch' && <FastForward input={input} />}
           <span class={`advance-hint${done ? ' ready' : ''}`} aria-hidden="true">
             <Glyph action="CONFIRM" glyphs={m.glyphs} mapping={m.mapping} slot="A" /> ▶
           </span>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Touch has no B button: hold this to fast-forward lines already read (icon only, like the hold-B tip). */
+function FastForward({ input }: { input: InputHub }) {
+  const up = () => input.touch('EVADE', false);
+  useEffect(() => up, []); // never leave B "held" when the box goes away
+  return (
+    <button
+      type="button"
+      class="ff-btn"
+      aria-label="Fast-forward"
+      data-testid="fast-forward"
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        input.touch('EVADE', true);
+        try {
+          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+        } catch {
+          // a synthetic or already-ended pointer: holding still works without capture
+        }
+      }}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onLostPointerCapture={up}
+    >
+      ⏩
+    </button>
   );
 }

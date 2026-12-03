@@ -197,12 +197,11 @@ export const nodes: StoryNode[] = [
         slot: 'X',
         label: "Find another crossing (use the device's map)",
         showWhen: noShelter,
-        // NOTE: the script's toast is "🌀 Time ripples. You led them with knowledge from the future."
-        // The engine makes the "🌀 Time ripples." part; the second sentence is a named toast.
+        // The script's toast, whole; it replaces the engine's generic "🌀 Time ripples." (GAME_STATE §4: one toast).
         effects: [
           set('montage_choice', 'crossing'),
           add('timeline_risk', 10),
-          toast('You led them with knowledge from the future.'),
+          toast('🌀 Time ripples. You led them with knowledge from the future.'),
         ],
         lines: ls('C4_AID.X', [
           n('Behind a tree, you check the compass map: a shallow ford, half a mile north.'),

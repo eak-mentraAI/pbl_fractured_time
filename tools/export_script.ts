@@ -57,9 +57,19 @@ function node(n: StoryNode): string {
     case 'prompt':
       o += `**▶ PROMPT** ${n.prompt}${n.when ? ` *(if ${cond(n.when)})*` : ''}\n- ${n.yesLabel}\n${lines(n.yes.lines).replace(/^/gm, '  ')}- ${n.noLabel}\n${lines(n.no.lines).replace(/^/gm, '  ')}`;
       break;
-    case 'qte':
-      o += lines(n.leadIn) + `**▶ QTE ${n.qteId}** ${n.prompt}\n- ✓\n${lines(n.onSuccess.lines).replace(/^/gm, '  ')}- ✗\n${lines(n.onFail.lines).replace(/^/gm, '  ')}`;
+    case 'qte': {
+      const nums = '①②③④⑤⑥⑦⑧⑨';
+      const prompt = n.stagePrompts ? `\n**Prompts:** ${n.stagePrompts.map((p, i) => `${nums[i] ?? i + 1} ${p}`).join(' ')}` : ` ${n.prompt}`;
+      const ind = (t: string) => t.replace(/^(?=.)/gm, '  ');
+      const retry = (label: string, ls?: Line[]) => (ls?.length ? `- ✗ *(${label})*\n${ind(lines(ls))}` : '');
+      o +=
+        lines(n.leadIn) +
+        `**▶ QTE ${n.qteId}**${prompt}\n- ✓\n${ind(lines(n.onSuccess.lines))}` +
+        retry('lab boost', n.retryLines?.labBoost) +
+        retry('second chance', n.retryLines?.recovery) +
+        `- ✗${n.retryLines ? ' *(nothing left)*' : ''}\n${ind(lines(n.onFail.lines))}`;
       break;
+    }
     case 'science':
       o += lines(n.leadIn) + `**▶ SCIENCE ${n.puzzleId}**\n- ✓\n${lines(n.onCorrect.lines).replace(/^/gm, '  ')}${n.onRipple ? `- 🌀\n${lines(n.onRipple.lines).replace(/^/gm, '  ')}` : ''}- ✗\n${lines(n.onWrong.lines).replace(/^/gm, '  ')}`;
       break;

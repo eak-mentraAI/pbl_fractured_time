@@ -41,6 +41,14 @@ const PUZZLE_LINES: Record<string, string> = {
   PHYS_SOUND: 'Counted from flash to boom (speed of sound) ⭐',
 };
 
+/**
+ * §7 ending screen buttons, by ending: Stuck and Home Early → home only (so the next player can start);
+ * the Part 2 endings (Stranded, Protector, Observer) → Replay from San Jacinto and home.
+ */
+export function endingButtons(ending: EndingId): Recap['buttons'] {
+  return ending === 'stuck' || ending === 'home_early' ? ['home'] : ['replaySanJacinto', 'home'];
+}
+
 export function buildRecap(pack: ContentPack, s: Session): Recap {
   const st = s.state;
   const ending = st.ending as EndingId;
@@ -107,7 +115,8 @@ export function buildRecap(pack: ContentPack, s: Session): Recap {
   const rip: string[] = [];
   if (ending === 'stuck') {
     if (st.cover_identity === 'truth') rip.push('🌀 You told the riders the truth.');
-    const hideFail = s.logs.qteLog.some((q) => q.qteId === 'P0_HIDE' && q.result === 'fail');
+    // The final P0_HIDE result: a fail that a second chance then fixed showed nobody the compass.
+    const hideFail = [...s.logs.qteLog].reverse().find((q) => q.qteId === 'P0_HIDE')?.result === 'fail';
     if (hideFail) rip.push('🌀 Someone saw the compass glow.');
     if (chose('C3_COURIER_B')) rip.push('🌀 You warned Jonah what would happen.');
     if (s.logs.puzzleLog.some((p) => p.puzzleId === 'CHEM_WOUNDS' && p.result === 'ripple'))
@@ -131,8 +140,6 @@ export function buildRecap(pack: ContentPack, s: Session): Recap {
         ? 'You chose to help instead of escape. Your team is coming for you.'
         : "You didn't reach the window in time. Your team is locking on. To be continued…",
   };
-  const part2 = st.checkpoint_choice === 'keep_going' || st.run_mode === 'demo';
-  const atEnd = st.return_window;
   return {
     ending,
     card: t.card,
@@ -142,6 +149,6 @@ export function buildRecap(pack: ContentPack, s: Session): Recap {
     rippleSources: rip,
     science,
     counts: { records: st.historical_records.length, notes: st.science_notes.length },
-    buttons: part2 && atEnd ? ['replaySanJacinto', 'home'] : ['home'],
+    buttons: endingButtons(ending),
   };
 }

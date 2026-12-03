@@ -8,10 +8,10 @@ const onlyM = { only: ['M' as const] };
 const onlyE = { only: ['E' as const] };
 const hasTestimony: Condition = { has: 'record', id: 'goliad_testimony' };
 const trickOk: Condition = { qte: 'S_TRICK', result: 'success' };
-const lab1 = { bg: 'p01_research_site', cast: [{ asset: 'T1', at: 'left' as const }, { asset: 'T2', at: 'right' as const }] };
-const epilogueStage = { bg: 'EPILOGUE', transition: 'page' as const };
+const lab1: StageSpec = { bg: 'p01_research_site', cast: [{ asset: 'T1', at: 'left' as const }, { asset: 'T2', at: 'right' as const }] };
+const epilogueStage: StageSpec = { bg: 'EPILOGUE', transition: 'page' as const };
 
-function endingCard(id: string, bg: string, title: string, subtitle: string, next: string, fx?: ('spin' | 'vortex')[]): StoryNode {
+function endingCard(id: string, bg: StageSpec['bg'], title: string, subtitle: string, next: string, fx?: ('spin' | 'vortex')[]): StoryNode {
   return { kind: 'card', id, chapter: ch, stage: { bg, fx, transition: 'skip_flash' }, title, subtitle, next };
 }
 function scene(id: string, stage: StageSpec, lines: Line[], next: Next): StoryNode {
@@ -176,7 +176,7 @@ export const nodes: StoryNode[] = [
     epilogueStage,
     ls('OBSERVER_EPILOGUE', [
       n('Rowan fills three notebooks before she sleeps. Faces. Hands. Who spoke, and who stayed silent.', onlyR),
-      n("On page one she writes a survivor's words from Goliad: Tell someone that boy let me live. Now someone knows.", { ...onlyR, when: hasTestimony }),
+      n("On page one she writes a survivor's words from Goliad: *Tell someone that boy let me live.* Now someone knows.", { ...onlyR, when: hasTestimony }),
       n("She keeps thinking about the quiet at Goliad. Was there a story she didn't stop to hear?", { ...onlyR, when: { not: hasTestimony } }),
       n("She draws Jonah's shaking hand on the bag strap, so she never forgets him.", { ...onlyR, when: gte('courier_trust', 1) }),
       n("Morgan sits a long while with her hands open in her lap. They're used to carrying someone.", onlyM),
@@ -201,7 +201,7 @@ export const nodes: StoryNode[] = [
     lab1,
     ls('PROTECTOR_SCENE', [
       n("For a second, someone is still holding your hand. Then it's [T1]'s."),
-      t2('worried', 'The window was down to four seconds! What were you doing?'),
+      t2('worried', 'The window was down to four seconds! What were you *doing*?'),
       you('happy', 'Helping a friend.'),
       vega('History is still in one piece. Well done.'),
       n('Later, [T2] brings you an old county record without a word.'),
@@ -224,7 +224,7 @@ export const nodes: StoryNode[] = [
       n("Will kept saying he'd think of something. In the end, she was the something.", { ...onlyM, when: is('companion', 'will') }),
       n('Wherever people were stuck, Morgan got them moving.', { ...onlyM, when: oneOf('montage_choice', ['wagon', 'wounded']) }),
       n('Ellis had the whole escape planned to the second. Then she threw the plan away for a person.', { ...onlyE, when: is('final_choice', 'help') }),
-      n("Ellis found a third way: save them and go home. It cost power, and somebody saw. She'd still do it.", { ...onlyE, when: is('final_choice', 'hide') }),
+      n("Ellis found a third way: save them *and* go home. It cost power, and somebody saw. She'd still do it.", { ...onlyE, when: is('final_choice', 'hide') }),
       n("She out-thought a patrol and a captain. She couldn't out-think leaving a friend.", {
         ...onlyE,
         when: { any: [trickOk, is('bexar_choice', 'misdirect')] },

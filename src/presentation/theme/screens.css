@@ -49,6 +49,8 @@
   align-self: center;
   justify-self: end;
   width: min(30rem, 100%);
+  max-height: 100%;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
@@ -99,6 +101,8 @@
   flex-direction: column;
   gap: 0.9rem;
   width: min(34rem, 92vw);
+  max-height: 100%;
+  overflow-y: auto;
   text-align: center;
 }
 .mode-panel .menu-btn.big {
@@ -121,12 +125,23 @@
   padding: 1.2rem 1.6rem;
   gap: 0.8rem;
 }
+.select-top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.select-top .select-head {
+  flex: 1;
+}
 .select-head {
   text-align: center;
   background: rgba(246, 238, 219, 0.9);
   border-radius: var(--radius);
   padding: 0.4rem 1rem;
   align-self: center;
+}
+.select-back {
+  flex: none;
 }
 .select-panels {
   flex: 1;
@@ -146,7 +161,9 @@
   background-size: cover;
   box-shadow: var(--shadow);
   padding: 0;
-  overflow: hidden;
+  /* Bigger text scrolls inside the panel instead of being cut off (04-F5). */
+  overflow-x: hidden;
+  overflow-y: auto;
   min-height: 0;
   transition: transform 150ms ease;
 }
@@ -157,7 +174,8 @@
 .select-art {
   width: 100%;
   flex: 1 1 auto;
-  min-height: 0;
+  /* The girl stays visible at every text size. */
+  min-height: max(11rem, 38%);
   object-fit: cover;
   object-position: top;
 }
@@ -355,6 +373,9 @@
 .label.dram {
   color: var(--accent);
 }
+.label.lead {
+  color: var(--ink-soft);
+}
 .record.locked h4,
 .note-card.locked {
   color: var(--ink-soft);
@@ -446,6 +467,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
+}
+.recap .display:focus {
+  outline: none;
 }
 .recap-heading {
   font-weight: 700;

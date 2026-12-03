@@ -66,11 +66,15 @@ export const runQte: RunQte = (spec, settings, clock) => {
     pause() {
       if (outcome || pausedAt !== undefined) return;
       tick();
+      // Key-ups during a pause may never arrive (menu, disconnect): forget what was held. A key still
+      // down after resume must be pressed again to count.
+      held.clear();
       if (outcome) return;
       pausedAt = clock.now();
     },
     resume() {
       if (pausedAt === undefined) return;
+      held.clear();
       pausedTotal += clock.now() - pausedAt;
       pausedAt = undefined;
     },

@@ -143,37 +143,102 @@ async function requestPersist(): Promise<void> {
   }
 }
 
+/** Where records live: IndexedDB normally, a Map when IndexedDB can't open. */
+type Backend = {
+  get(slot: SlotId): Promise<RunEntry | undefined>;
+  put(slot: SlotId, entry: RunEntry): Promise<void>;
+  del(slot: SlotId): Promise<void>;
+  getProfile(): Promise<unknown>;
+  putProfile(p: Profile): Promise<void>;
+};
+
+async function idbBackend(dbName: string): Promise<Backend> {
+  let db: IDBPDatabase<SaveDB> | null = null;
+  const open = () =>
+    openDB<SaveDB>(dbName, 1, {
+      upgrade(d) {
+        if (!d.objectStoreNames.contains('runs')) d.createObjectStore('runs');
+        if (!d.objectStoreNames.contains('profile')) d.createObjectStore('profile');
+      },
+      // The browser closed the connection (storage pressure, iPadOS background kill): reopen on next use.
+      terminated() {
+        db = null;
+      },
+    });
+  db = await open();
+  /** Runs `fn` on an open connection; a connection that closed under us is reopened once. */
+  async function withDb<T>(fn: (d: IDBPDatabase<SaveDB>) => Promise<T>): Promise<T> {
+    try {
+      return await fn((db ??= await open()));
+    } catch (err) {
+      if ((err as { name?: string } | null)?.name !== 'InvalidStateError') throw err;
+      db = await open();
+      return fn(db);
+    }
+  }
+  return {
+    get: (slot) => withDb((d) => d.get('runs', slot)),
+    put: (slot, entry) => withDb(async (d) => void (await d.put('runs', entry, slot))),
+    del: (slot) => withDb((d) => d.delete('runs', slot)),
+    getProfile: () => withDb((d) => d.get('profile', 'profile')),
+    putProfile: (p) => withDb(async (d) => void (await d.put('profile', p, 'profile'))),
+  };
+}
+
+function memoryBackend(): Backend {
+  const runs = new Map<SlotId, RunEntry>();
+  let profile: Profile | undefined;
+  return {
+    get: async (slot) => (runs.has(slot) ? clone(runs.get(slot)!) : undefined),
+    put: async (slot, entry) => void runs.set(slot, clone(entry)),
+    del: async (slot) => void runs.delete(slot),
+    getProfile: async () => (profile ? clone(profile) : undefined),
+    putProfile: async (p) => void (profile = clone(p)),
+  };
+}
+
+/** Opens the IndexedDB save store. Rejects if IndexedDB can't open (see openSaveStoreOrMemory). */
 export async function openSaveStore(dbName = 'fractured-time', opts: SaveStoreOptions = {}): Promise<SaveStore> {
+  return buildStore(await idbBackend(dbName), opts, true);
+}
+
+/** Saves that only last until the page reloads. Used when IndexedDB can't open. */
+export function createMemorySaveStore(opts: SaveStoreOptions = {}): SaveStore {
+  return buildStore(memoryBackend(), opts, false);
+}
+
+/** IndexedDB if it opens, otherwise the in-memory store (check `persistent` to tell the player). */
+export async function openSaveStoreOrMemory(dbName = 'fractured-time', opts: SaveStoreOptions = {}): Promise<SaveStore> {
+  try {
+    return await openSaveStore(dbName, opts);
+  } catch (err) {
+    console.error('[storage] IndexedDB unavailable; saves will not last', err);
+    return createMemorySaveStore(opts);
+  }
+}
+
+function buildStore(db: Backend, opts: SaveStoreOptions, persistent: boolean): SaveStore {
   const contentVersion = opts.contentVersion ?? 'dev';
   const now = opts.now ?? (() => Date.now());
-  const db: IDBPDatabase<SaveDB> = await openDB<SaveDB>(dbName, 1, {
-    upgrade(d) {
-      if (!d.objectStoreNames.contains('runs')) d.createObjectStore('runs');
-      if (!d.objectStoreNames.contains('profile')) d.createObjectStore('profile');
-    },
-  });
-  let persistAsked = false;
+  let persistAsked = !persistent;
 
   /** Write `record` as current, verify it, then demote the old current to backup. */
   async function writeRecord(slot: SlotId, record: SaveRecord): Promise<void> {
     const plain = clone(record); // drops undefined, proves it is JSON-safe
     if (!parseRecord(plain)) throw new Error('refusing to save an invalid record');
-    const prev = await db.get('runs', slot);
+    const prev = await db.get(slot);
     const prevGood = prev ? (parseRecord(prev.current) ?? parseRecord(prev.backup)) : null;
 
-    // Step 1: write new current while keeping the old backup (and old current
-    // as backup if the backup slot is empty), so one good copy always exists.
-    const tx = db.transaction('runs', 'readwrite');
-    await tx.store.put({ current: plain, backup: prevGood ?? undefined }, slot);
-    await tx.done;
+    // Step 1: write new current with the previous good record as backup in one put,
+    // so one good copy always exists.
+    await db.put(slot, { current: plain, backup: prevGood ?? undefined });
 
     // Step 2: re-read and verify what landed on disk.
-    const stored = await db.get('runs', slot);
+    const stored = await db.get(slot);
     if (!stored || !parseRecord(stored.current)) {
-      if (prev) await db.put('runs', prev, slot);
+      if (prev) await db.put(slot, prev);
       throw new Error('save did not verify; previous save kept');
     }
-    // Step 3: previous good record is now the backup (done in step 1 atomically).
     if (!persistAsked) {
       persistAsked = true;
       void requestPersist();
@@ -181,8 +246,10 @@ export async function openSaveStore(dbName = 'fractured-time', opts: SaveStoreOp
   }
 
   const store: SaveStore = {
+    persistent,
+
     async loadProfile() {
-      const raw = await db.get('profile', 'profile');
+      const raw = await db.getProfile();
       const parsed = profileSchema.safeParse(raw);
       if (parsed.success) return parsed.data as unknown as Profile;
       return defaultProfile(opts.classBuild ?? false, opts.prefersReducedMotion ?? false);
@@ -197,7 +264,7 @@ export async function openSaveStore(dbName = 'fractured-time', opts: SaveStoreOp
         notesSeen: sortedUnique(p.notesSeen),
       });
       if (!profileSchema.safeParse(plain).success) throw new Error('refusing to save an invalid profile');
-      await db.put('profile', plain, 'profile');
+      await db.putProfile(plain);
     },
 
     async save(slot, session: Session, label) {
@@ -205,10 +272,15 @@ export async function openSaveStore(dbName = 'fractured-time', opts: SaveStoreOp
     },
 
     async load(slot) {
-      const entry = await db.get('runs', slot);
+      const entry = await db.get(slot);
       if (!entry) return null;
       // contentVersion mismatch is returned as-is; the app decides what to do.
       return parseRecord(entry.current) ?? parseRecord(entry.backup);
+    },
+
+    async loadBackup(slot) {
+      const entry = await db.get(slot);
+      return entry ? parseRecord(entry.backup) : null;
     },
 
     async list() {
@@ -222,7 +294,7 @@ export async function openSaveStore(dbName = 'fractured-time', opts: SaveStoreOp
     },
 
     async remove(slot) {
-      await db.delete('runs', slot);
+      await db.del(slot);
     },
 
     async exportSlot(slot) {
@@ -243,7 +315,8 @@ export async function openSaveStore(dbName = 'fractured-time', opts: SaveStoreOp
       const raw = data && typeof data === 'object' && 'record' in data ? (data as { record: unknown }).record : data;
       const rec = parseRecord(raw);
       if (!rec) throw new Error('That save file is damaged or from a newer version.');
-      await writeRecord(slot, rec);
+      // Re-stamp: an imported journey counts as the newest one (a future timestamp would pin Continue to it).
+      await writeRecord(slot, { ...rec, timestamp: now() });
     },
   };
   return store;

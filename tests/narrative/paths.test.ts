@@ -48,7 +48,10 @@ describe('real content', () => {
   it('S_EXTRACT: lab boost first, then fail → Stranded', () => {
     const r = play('rowan', 'full', { choices: { CHECKPOINT: 'CHECKPOINT_B', C6_FINAL: 'C6_FINAL_B' }, qte: { S_EXTRACT: [false, false] } });
     const ex = r.result.session.logs.qteLog.filter((q) => q.qteId === 'S_EXTRACT');
-    expect(r.trail.some((q) => q.kind === 'notice' && q.text.includes('boosting'))).toBe(true);
+    // The lab boost is announced by the script's scene lines (or the generic notice if a node has none).
+    const boosted = (q: (typeof r.trail)[number]) =>
+      (q.kind === 'notice' && /boosting/i.test(q.text)) || (q.kind === 'lines' && q.lines.some((l) => /boosting/i.test(l.text)));
+    expect(r.trail.some(boosted)).toBe(true);
     expect(ex.at(-1)).toMatchObject({ result: 'fail', usedLabBoost: true });
     expect(ending(r)).toBe('stranded');
   });

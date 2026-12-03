@@ -33,6 +33,11 @@ export class StageScene extends Phaser.Scene {
   private recentBgs: string[] = [];
   private loaded = new Set<string>();
   private dying = new Set<Phaser.GameObjects.Container>();
+  /** Tweens, timer events and clean-up owned by each layer: all stopped when the layer is destroyed. */
+  private owned = new Map<
+    Phaser.GameObjects.Container,
+    { tweens: Phaser.Tweens.Tween[]; timers: Phaser.Time.TimerEvent[]; cleanup: (() => void)[] }
+  >();
 
   constructor(reducedMotion: boolean) {
     super({ key: 'stage' });
@@ -93,6 +98,55 @@ export class StageScene extends Phaser.Scene {
     this.load.start();
   }
 
+  // ------------------------------------------------------------------ ownership (review 03-F10)
+
+  private own(layer: Phaser.GameObjects.Container) {
+    let o = this.owned.get(layer);
+    if (!o) {
+      o = { tweens: [], timers: [], cleanup: [] };
+      this.owned.set(layer, o);
+      layer.once(Phaser.GameObjects.Events.DESTROY, () => this.disown(layer));
+    }
+    return o;
+  }
+
+  /** A tween that belongs to a layer: removed when the layer goes, even if it loops forever. */
+  private tween(layer: Phaser.GameObjects.Container, config: Phaser.Types.Tweens.TweenBuilderConfig): Phaser.Tweens.Tween {
+    const t = this.tweens.add(config);
+    const o = this.own(layer);
+    o.tweens = o.tweens.filter((x) => !x.isDestroyed());
+    o.tweens.push(t);
+    return t;
+  }
+
+  private timer(layer: Phaser.GameObjects.Container, config: Phaser.Types.Time.TimerEventConfig): Phaser.Time.TimerEvent {
+    const e = this.time.addEvent(config);
+    this.own(layer).timers.push(e);
+    return e;
+  }
+
+  private disown(layer: Phaser.GameObjects.Container): void {
+    const o = this.owned.get(layer);
+    if (!o) return;
+    this.owned.delete(layer);
+    for (const t of o.tweens) {
+      // remove() is safe mid-frame (the manager drops it next frame) and leaves it to be collected.
+      if (!t.isDestroyed()) t.remove();
+    }
+    if (o.timers.length) this.time.removeEvent(o.timers);
+    for (const fn of o.cleanup) fn();
+  }
+
+  /** Live tweens and timer events, for the dev stage test page (src/dev/stage.ts). */
+  debugCounts(): { tweens: number; timers: number; layers: number } {
+    const clock = this.time as unknown as { _active: unknown[]; _pendingInsertion: unknown[] };
+    return {
+      tweens: this.tweens.getTweens().length,
+      timers: clock._active.length + clock._pendingInsertion.length,
+      layers: this.owned.size,
+    };
+  }
+
   // ------------------------------------------------------------------ build
 
   private build(view: StageView, key: string): void {
@@ -122,7 +176,7 @@ export class StageScene extends Phaser.Scene {
     }
     this.addFx(layer, world, view);
     if (view.propCard) this.addPropCard(layer, view.propCard);
-    if (!this.reduced) this.addCamera(world, fgC, view);
+    if (!this.reduced) this.addCamera(layer, world, fgC, view);
 
     const sameBg = prevView?.bg === view.bg;
     const t = !prev ? 'cut' : this.reduced ? 'fade' : sameBg ? 'quick' : (view.transition ?? 'ink');
@@ -174,29 +228,34 @@ export class StageScene extends Phaser.Scene {
     layer.add(card);
     if (!this.reduced) {
       card.setAlpha(0).setY(STAGE_H * 0.42);
-      this.tweens.add({ targets: card, alpha: 1, y: STAGE_H * 0.38, duration: 450, ease: 'Cubic.Out' });
+      this.tween(layer, { targets: card, alpha: 1, y: STAGE_H * 0.38, duration: 450, ease: 'Cubic.Out' });
     }
   }
 
   // ------------------------------------------------------------------ camera + fx
 
-  private addCamera(world: Phaser.GameObjects.Container, fg: Phaser.GameObjects.Container | undefined, v: StageView): void {
+  private addCamera(
+    layer: Phaser.GameObjects.Container,
+    world: Phaser.GameObjects.Container,
+    fg: Phaser.GameObjects.Container | undefined,
+    v: StageView,
+  ): void {
     const cam = v.camera ?? 'still';
     if (v.fx.includes('spin')) {
       world.setScale(1.08);
-      this.tweens.add({ targets: world, angle: { from: -1.5, to: 1.5 }, duration: 5000, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      this.tween(layer, { targets: world, angle: { from: -1.5, to: 1.5 }, duration: 5000, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       return;
     }
     if (cam === 'still') return;
     if (cam === 'push_in') {
-      this.tweens.add({ targets: world, scale: { from: 1, to: 1 + MAX_TRAVEL }, duration: 22000, ease: 'Sine.InOut' });
-      if (fg) this.tweens.add({ targets: fg, scale: { from: 1.02, to: 1.02 + MAX_TRAVEL * 1.3 }, duration: 22000, ease: 'Sine.InOut' });
+      this.tween(layer, { targets: world, scale: { from: 1, to: 1 + MAX_TRAVEL }, duration: 22000, ease: 'Sine.InOut' });
+      if (fg) this.tween(layer, { targets: fg, scale: { from: 1.02, to: 1.02 + MAX_TRAVEL * 1.3 }, duration: 22000, ease: 'Sine.InOut' });
       return;
     }
     const dir = cam === 'pan_left' ? 1 : -1;
     const dx = (STAGE_W * MAX_TRAVEL) / 2;
     world.setScale(1 + MAX_TRAVEL);
-    this.tweens.add({
+    this.tween(layer, {
       targets: world,
       x: { from: STAGE_W / 2 - dir * dx, to: STAGE_W / 2 + dir * dx },
       duration: 24000,
@@ -206,7 +265,7 @@ export class StageScene extends Phaser.Scene {
     });
     if (fg) {
       fg.setScale(1 + MAX_TRAVEL * 1.4);
-      this.tweens.add({
+      this.tween(layer, {
         targets: fg,
         x: { from: STAGE_W / 2 - dir * dx * 1.3, to: STAGE_W / 2 + dir * dx * 1.3 },
         duration: 24000,
@@ -259,14 +318,14 @@ export class StageScene extends Phaser.Scene {
         glow.setScale(3).setAlpha(0.55);
         layer.add(glow);
         if (!this.reduced) {
-          this.tweens.add({ targets: glow, scale: 3.8, alpha: 0.85, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+          this.tween(layer, { targets: glow, scale: 3.8, alpha: 0.85, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
         }
       } else if (fx === 'lantern') {
         const warm = this.add.rectangle(STAGE_W / 2, STAGE_H / 2, STAGE_W, STAGE_H, 0xffa040, 0.12);
         warm.setBlendMode(Phaser.BlendModes.ADD);
         layer.add(warm);
         if (!this.reduced) {
-          this.time.addEvent({
+          this.timer(layer, {
             delay: 140,
             loop: true,
             callback: () => warm.active && warm.setAlpha(0.08 + Math.random() * 0.1),
@@ -304,24 +363,26 @@ export class StageScene extends Phaser.Scene {
       case 'fade':
       case 'quick':
         layer.setAlpha(0);
-        this.tweens.add({ targets: layer, alpha: 1, duration: t === 'fade' ? 200 : 300, onComplete: done });
+        this.tween(layer, { targets: layer, alpha: 1, duration: t === 'fade' ? 200 : 300, onComplete: done });
         return;
       case 'page': {
         layer.setPosition(STAGE_W, 0).setAngle(2);
-        this.tweens.add({ targets: layer, x: 0, angle: 0, duration: 750, ease: 'Cubic.Out', onComplete: done });
+        this.tween(layer, { targets: layer, x: 0, angle: 0, duration: 750, ease: 'Cubic.Out', onComplete: done });
         return;
       }
       case 'skip_flash': {
         layer.setVisible(false);
         const flash = this.add.rectangle(STAGE_W / 2, STAGE_H / 2, STAGE_W, STAGE_H, 0x6fb6ff, 0);
-        this.tweens.add({
+        // Cut short (the layer is replaced mid-flash): the flash must not stay on screen.
+        this.own(layer).cleanup.push(() => flash.active && flash.destroy());
+        this.tween(layer, {
           targets: flash,
           alpha: 0.95,
           duration: 180,
           onComplete: () => {
             layer.setVisible(true);
             this.children.bringToTop(flash);
-            this.tweens.add({ targets: flash, alpha: 0, duration: 520, onComplete: () => (flash.destroy(), done()) });
+            this.tween(layer, { targets: flash, alpha: 0, duration: 520, onComplete: () => (flash.destroy(), done()) });
           },
         });
         return;
@@ -329,6 +390,7 @@ export class StageScene extends Phaser.Scene {
       case 'ink': {
         // Ink wipe: a few blots grow from the middle until they cover the stage.
         const g = this.make.graphics({}, false);
+        this.own(layer).cleanup.push(() => g.active && g.destroy());
         const blots = [
           [0.5, 0.5, 1],
           [0.3, 0.4, 0.7],
@@ -344,7 +406,7 @@ export class StageScene extends Phaser.Scene {
         };
         draw();
         layer.setMask(g.createGeometryMask());
-        this.tweens.add({
+        this.tween(layer, {
           targets: state,
           r: 1300,
           duration: 800,

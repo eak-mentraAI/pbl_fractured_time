@@ -5,12 +5,15 @@ import { glyphLabel } from '../../systems/input/index';
 import type { Action, GamepadMapping, GlyphSet, InputHub } from '../../systems/input/types';
 import type { QteView } from '../../systems/qte/types';
 import type { Store } from './model';
+import { stagePrompt } from './present';
 
 const ARROW: Record<string, string> = { NAV_UP: '↑', NAV_DOWN: '↓', NAV_LEFT: '←', NAV_RIGHT: '→' };
+/** Touch has no button letters (TECH_SPEC §7): the round on-screen button is drawn as a dot. */
+const TOUCH_CONFIRM = '●';
 const big = (a: Action | undefined, g: GlyphSet, map: GamepadMapping) => {
   if (!a) return '';
   if (ARROW[a]) return ARROW[a]!;
-  return glyphLabel(a, g, map) || (a === 'CONFIRM' ? 'A' : a);
+  return glyphLabel(a, g, map) || (a === 'CONFIRM' ? TOUCH_CONFIRM : a);
 };
 
 function TouchKey({ action, label, input }: { action: Action; label: string; input: InputHub }) {
@@ -33,15 +36,26 @@ function TouchKey({ action, label, input }: { action: Action; label: string; inp
   );
 }
 
-export function QteOverlay(props: { store: Store<QteView | null>; input: InputHub; glyphs: GlyphSet; mapping: GamepadMapping }) {
+export function QteOverlay(props: {
+  store: Store<QteView | null>;
+  input: InputHub;
+  glyphs: GlyphSet;
+  mapping: GamepadMapping;
+  /** Staged QTEs: the script's prompt for each stage, shown one at a time. */
+  prompts?: readonly string[];
+}) {
   const [v, setV] = useState(props.store.get());
   useEffect(() => props.store.subscribe(() => setV(props.store.get())), []);
   if (!v) return null;
   const { glyphs, mapping, input } = props;
   const pct = (x: number) => `${Math.round(Math.max(0, Math.min(1, x)) * 100)}%`;
+  const prompt = props.prompts?.length ? stagePrompt(props.prompts, v.stage) : v.prompt;
+  const key = big(v.expect, glyphs, mapping);
   return (
     <div class={`qte phase-${v.phase}`} data-testid="qte" data-phase={v.phase} data-pattern={v.pattern}>
-      <p class="qte-prompt">{v.prompt}</p>
+      <p class="qte-prompt" data-testid="qte-prompt" data-stage={v.stage?.index}>
+        {prompt}
+      </p>
       {v.stage && (
         <p class="qte-stage">
           {v.stage.index + 1} / {v.stage.count}
@@ -61,7 +75,7 @@ export function QteOverlay(props: { store: Store<QteView | null>; input: InputHu
               ))}
             </div>
           ) : (
-            v.expect && <span class="qte-glyph current huge">{big(v.expect, glyphs, mapping)}</span>
+            v.expect && <span class={`qte-glyph current huge${key.length > 2 ? ' long' : ''}`}>{key}</span>
           )}
           {v.watcherLooking !== undefined && (
             <div class={`qte-watcher ${v.watcherLooking ? 'looking' : 'away'}`}>
@@ -78,11 +92,21 @@ export function QteOverlay(props: { store: Store<QteView | null>; input: InputHu
         </div>
       )}
       <div class="qte-bars">
-        <div class="timer-bar" aria-label="Time left">
-          <div class="timer-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, v.timeLeft))})` }} />
+        <div class="qte-bar-row">
+          <span class="bar-icon" aria-hidden="true">
+            ⏱
+          </span>
+          <div class="timer-bar" aria-label="Time left">
+            <div class="timer-fill" style={{ transform: `scaleX(${Math.max(0, Math.min(1, v.timeLeft))})` }} />
+          </div>
         </div>
-        <div class="progress-bar" aria-label="Progress">
-          <div class="progress-fill" style={{ width: pct(v.progress) }} />
+        <div class="qte-bar-row">
+          <span class="bar-icon" aria-hidden="true">
+            🏁
+          </span>
+          <div class="progress-bar" aria-label="Progress">
+            <div class="progress-fill" style={{ width: pct(v.progress) }} />
+          </div>
         </div>
       </div>
       <div class="qte-pad" aria-label="Touch controls">
@@ -92,7 +116,7 @@ export function QteOverlay(props: { store: Store<QteView | null>; input: InputHu
           <TouchKey action="NAV_RIGHT" label="→" input={input} />
           <TouchKey action="NAV_DOWN" label="↓" input={input} />
         </div>
-        <TouchKey action="CONFIRM" label="A" input={input} />
+        <TouchKey action="CONFIRM" label={TOUCH_CONFIRM} input={input} />
       </div>
     </div>
   );

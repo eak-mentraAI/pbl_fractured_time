@@ -123,6 +123,11 @@ export type Interaction = {
   answers: string[];
   /** Slot of the wrong first answer, shown with its 'here's why' line. */
   feedback?: string;
+  /**
+   * Run state just before the answer's effects. The result's lines read it (§4: conditions read the state
+   * before effects), so CHEM_BATTERY ✗ knows whether the kit had something. Older saves lack it.
+   */
+  stateBefore?: RunState;
 };
 
 export type ResolvedLine = {

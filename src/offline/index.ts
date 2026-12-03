@@ -3,26 +3,73 @@ import { Workbox } from 'workbox-window';
 
 export { CSP } from './csp';
 
-export type OfflineStatus = { state: 'unsupported' | 'downloading' | 'ready' | 'error'; progress?: number };
-type VerifyResult = { type: 'VERIFY_RESULT'; ok: boolean; missing: string[]; total: number };
-
-const UPDATE_KEY = 'ft.updateWaiting';
-
-const storageGet = (k: string): string | null => {
-  try {
-    return localStorage.getItem(k);
-  } catch {
-    return null;
-  }
+/**
+ * 'error' with `retry` set means "not ready to play offline yet, and can try again": the download
+ * stalled or the check failed. Calling `retry()` starts a fresh round of checks. The game still plays
+ * online meanwhile; the next cold start or coming back online also retries.
+ */
+export type OfflineStatus = {
+  state: 'unsupported' | 'downloading' | 'ready' | 'error';
+  progress?: number;
+  retry?: () => void;
 };
-const storageSet = (k: string, v: string | null): void => {
-  try {
-    if (v === null) localStorage.removeItem(k);
-    else localStorage.setItem(k, v);
-  } catch {
-    // Private mode etc.: the update simply waits until the browser swaps it.
-  }
+export type VerifyResult = { type: 'VERIFY_RESULT'; ok: boolean; missing: string[]; total: number };
+
+export type VerifierOptions = {
+  /** Asks the service worker whether every precached file is stored. */
+  verify: () => Promise<VerifyResult>;
+  onStatus: (s: OfflineStatus) => void;
+  /** How many checks in a row before giving up and offering a retry. */
+  maxTries?: number;
+  delayMs?: number;
+  setTimer?: (fn: () => void, ms: number) => unknown;
 };
+
+/**
+ * Repeats the "is everything cached?" check while the download runs. After `maxTries` failed checks
+ * (or a check that throws) it reports 'error' with a `retry`, and is ready to run again: it never
+ * stays stuck in the middle of a check (review 05-F12).
+ */
+export function createVerifier(o: VerifierOptions): { check: () => Promise<void>; retry: () => void; busy: () => boolean } {
+  const maxTries = o.maxTries ?? 30;
+  const delayMs = o.delayMs ?? 2000;
+  const setTimer = o.setTimer ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
+  let verifying = false;
+  let tries = 0;
+  const retry = () => {
+    if (verifying) return;
+    tries = 0;
+    o.onStatus({ state: 'downloading', progress: 0 });
+    void check();
+  };
+  const fail = () => {
+    verifying = false;
+    o.onStatus({ state: 'error', retry });
+  };
+  const check = async (): Promise<void> => {
+    if (verifying) return;
+    verifying = true;
+    let r: VerifyResult;
+    try {
+      r = await o.verify();
+    } catch {
+      return fail();
+    }
+    if (r.ok) {
+      verifying = false;
+      tries = 0;
+      o.onStatus({ state: 'ready', progress: 1 });
+      return;
+    }
+    if (++tries >= maxTries) return fail();
+    o.onStatus({ state: 'downloading', progress: r.total ? (r.total - r.missing.length) / r.total : 0 });
+    setTimer(() => {
+      verifying = false;
+      void check();
+    }, delayMs);
+  };
+  return { check, retry, busy: () => verifying };
+}
 
 /**
  * Call once at cold start, before any run begins. Reports 'downloading' with a
@@ -37,51 +84,43 @@ export function registerOffline(onStatus: (s: OfflineStatus) => void, swUrl = '.
   }
 
   const wb = new Workbox(swUrl);
-  let verifying = false;
-  let tries = 0;
-
-  const check = async (): Promise<void> => {
-    if (verifying) return;
-    verifying = true;
-    try {
-      const r = (await wb.messageSW({ type: 'VERIFY' })) as VerifyResult;
-      if (r.ok) {
-        onStatus({ state: 'ready', progress: 1 });
-      } else {
-        onStatus({ state: 'downloading', progress: r.total ? (r.total - r.missing.length) / r.total : 0 });
-        if (++tries < 30) setTimeout(() => void ((verifying = false), check()), 2000);
-        else onStatus({ state: 'error' });
-        return;
-      }
-    } catch {
-      onStatus({ state: 'error' });
-    }
-    verifying = false;
+  let last: OfflineStatus['state'] = 'downloading';
+  const report = (st: OfflineStatus) => {
+    last = st.state;
+    onStatus(st);
   };
+  const verifier = createVerifier({ verify: () => wb.messageSW({ type: 'VERIFY' }) as Promise<VerifyResult>, onStatus: report });
+  const check = verifier.check;
+  // Coming back online after a stalled download: try again by itself.
+  window.addEventListener('online', () => {
+    if (last === 'error' && !verifier.busy()) verifier.retry();
+  });
 
-  // A new version waits. Remember it; it is activated at the next cold start.
-  wb.addEventListener('waiting', () => storageSet(UPDATE_KEY, '1'));
+  // An update found during this launch waits: a game in progress is never swapped under the player.
+  // An update that was already waiting when this launch registered came from an earlier session, so it
+  // is swapped in now, at cold start, before any run. (The old check also needed a localStorage flag
+  // that the earlier session did not always write, so an update could wait forever.)
+  let swapped = false;
+  const swapNow = (sw: ServiceWorker) => {
+    if (swapped) return;
+    swapped = true;
+    // Old cached chunks are removed when it activates, so reload once onto the new version.
+    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
+    sw.postMessage({ type: 'ACTIVATE_UPDATE' });
+  };
+  wb.addEventListener('waiting', (e) => {
+    if (e.wasWaitingBeforeRegister && e.sw) swapNow(e.sw);
+  });
   wb.addEventListener('activated', () => void check());
   wb.addEventListener('controlling', () => void check());
 
-  onStatus({ state: 'downloading', progress: 0 });
+  report({ state: 'downloading', progress: 0 });
   wb.register()
     .then(async (reg) => {
-      if (!reg) return onStatus({ state: 'error' });
-      if (reg.waiting) {
-        if (storageGet(UPDATE_KEY)) {
-          // Cold start with an update from last time: swap now, before any run.
-          storageSet(UPDATE_KEY, null);
-          // Old cached chunks are removed when it activates, so reload once
-          // onto the new version (still at cold start, before any run).
-          navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
-          reg.waiting.postMessage({ type: 'ACTIVATE_UPDATE' });
-          return;
-        } else {
-          storageSet(UPDATE_KEY, '1');
-        }
-      }
+      // The browser refused the worker (private mode, storage off): no retry here.
+      if (!reg) return report({ state: 'error' });
+      if (reg.waiting) return swapNow(reg.waiting);
       if (reg.active) await check();
     })
-    .catch(() => onStatus({ state: 'error' }));
+    .catch(() => report({ state: 'error' }));
 }

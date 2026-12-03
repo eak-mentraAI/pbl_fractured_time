@@ -2,10 +2,10 @@
 // Script: docs/script/00_title_select_tutorial.md · Rules: docs/GAME_STATE.md §5 "Tutorial" and "Demo".
 // TITLE and SELECT are screen text (built in the UI), not story nodes.
 import { you, vega, t1, t2, dateLine, ls, toastLine, stamp } from '../dsl';
-import type { StoryNode } from '../schema';
+import type { StageSpec, StoryNode } from '../schema';
 
 const ch = 'tutorial';
-const labWithTeam = {
+const labWithTeam: StageSpec = {
   bg: 'p01_research_site',
   cast: [
     { asset: 'T1', at: 'left' as const },
@@ -59,7 +59,7 @@ export const nodes: StoryNode[] = [
         slot: 'B',
         label: 'Project Sandwich',
         effects: [],
-        lines: ls('TUT_CONTROLS.B', [t2('happy', 'I wish. Project Witness.')]),
+        lines: ls('TUT_CONTROLS.B', [t2('happy', 'I wish. Project *Witness*.')]),
         to: 'TUT_PRACTICE',
       },
       {

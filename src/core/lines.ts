@@ -2,7 +2,7 @@ import type { CharacterId, ContentPack, Line } from '../content/schema';
 import { evaluate } from './conditions';
 import type { ResolvedLine, Session } from './state';
 
-const CAST: Record<string, { name: string; sheet?: string }> = {
+export const CAST: Record<string, { name: string; sheet?: string }> = {
   JONAH: { name: 'Jonah', sheet: 'c02_jonah_expressions' },
   JOSEFA: { name: 'Josefa', sheet: 'c04_josefa_expressions' },
   TOMAS: { name: 'Tomás', sheet: 'c06_tomas_expressions' },

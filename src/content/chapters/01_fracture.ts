@@ -1,10 +1,10 @@
 // P0 · The Fracture. Script: docs/script/01_fracture.md · Rules: docs/GAME_STATE.md §5 "P0".
 // Order: P0_INTRO → P0_COVER → P0_HIDE (skipped if truth) → P0_LAB → C1_CARD.
-import { n, you, say, lab, vegaLab, vega, extra, dateLine, ls, is, add, set, expose } from '../dsl';
-import type { StoryNode } from '../schema';
+import { n, you, say, lab, vegaLab, vega, extra, dateLine, ls, is, add, set, expose, toast } from '../dsl';
+import type { StageSpec, StoryNode } from '../schema';
 
 const ch = 'p0';
-const woods = { bg: 'p03_woods_riders', fg: 'f04_brush', propCard: 'd02_compass_cracked' };
+const woods: StageSpec = { bg: 'p03_woods_riders', fg: 'f04_brush', propCard: 'd02_compass_cracked' };
 
 export const nodes: StoryNode[] = [
   {
@@ -17,7 +17,7 @@ export const nodes: StoryNode[] = [
     stage: { bg: 'p01_research_site' },
     lines: ls('P0_INTRO', [
       vega('Cell steady. Window in three… two…'),
-      n('The compass glows blue. Then too blue.'),
+      n('The compass glows blue. Then *too* blue.'),
       vega("The cell's overloading. My mistake, not yours. Shutting down—"),
     ]),
     next: 'P0_VORTEX',
@@ -102,7 +102,13 @@ export const nodes: StoryNode[] = [
         id: 'P0_COVER_Y',
         slot: 'Y',
         label: '"Tell the truth."',
-        effects: [set('cover_identity', 'truth'), add('suspicion', 15), add('timeline_risk', 25)],
+        effects: [
+          set('cover_identity', 'truth'),
+          add('suspicion', 15),
+          add('timeline_risk', 25),
+          // Script toast; it replaces the engine's generic "🌀 Time ripples." (GAME_STATE §4: one toast).
+          toast('🌀 Time ripples. Someone will remember what you said.'),
+        ],
         lines: ls('P0_COVER.Y', [
           you('determined', "I'm from the future. Almost two hundred years from now."),
           n("The riders stare. One laughs. One doesn't."),

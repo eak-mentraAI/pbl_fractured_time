@@ -18,8 +18,9 @@ export function AssetImg(props: { id: string | undefined; alt?: string; class?: 
 /** Face-button positions per slot (A/B/X/Y) map to these semantic actions. */
 export const SLOT_ACTION: Record<string, Action> = { A: 'CONFIRM', B: 'EVADE', X: 'INTERACT', Y: 'DEVICE' };
 
-/** A button glyph in the current glyph set; touch shows the slot letter in a small circle. */
+/** A button glyph in the current glyph set. Touch shows none: the button itself is the control (TECH_SPEC §7). */
 export function Glyph(props: { action: Action; glyphs: GlyphSet; mapping?: GamepadMapping; slot?: string }) {
+  if (props.glyphs === 'touch') return null;
   const label = glyphLabel(props.action, props.glyphs, props.mapping);
   const text = label || props.slot || '';
   if (!text) return null;

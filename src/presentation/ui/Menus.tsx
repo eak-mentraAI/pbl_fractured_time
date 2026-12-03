@@ -73,6 +73,11 @@ export function Title({ m, a }: P) {
             {TITLE.off}
           </button>
         </div>
+        {m.message && (
+          <p class="message title-message" role="status" data-testid="title-message">
+            {m.message}
+          </p>
+        )}
         <p class="endings-count" data-testid="endings-count">
           {TITLE.endingsFound(endings)}
         </p>
@@ -93,6 +98,12 @@ function OfflineBadge({ m }: { m: UiModel }) {
       <span class="offline-badge" data-testid="offline-badge">
         {TITLE.offlineDownloading(Math.round((o.progress ?? 0) * 100))}
       </span>
+    );
+  if (o.state === 'error' && o.retry)
+    return (
+      <button type="button" class="offline-badge" data-testid="offline-retry" data-focus onClick={() => o.retry?.()}>
+        {TITLE.offlineDownloading(Math.round((o.progress ?? 0) * 100))} · {TITLE.offlineRetry}
+      </button>
     );
   return null;
 }
@@ -125,10 +136,16 @@ export function CharacterSelect({ m, a, pack }: P) {
   useLayer(ref, { z: 5, onBack: () => a.back() });
   return (
     <div class="screen select-screen" ref={ref} data-testid="select">
-      <header class="select-head">
-        <h2 class="display">{SELECT.heading}</h2>
-        <p>{SELECT.sub}</p>
-      </header>
+      <div class="select-top">
+        {/* Touch has no B button, so Back is on screen too (TECH_SPEC §7). Same words as the mode screen. */}
+        <button class="menu-btn select-back" data-testid="select-back" onClick={() => a.back()}>
+          <Glyph action="EVADE" glyphs={m.glyphs} mapping={m.mapping} slot="B" /> {CONFIRM.no}
+        </button>
+        <header class="select-head">
+          <h2 class="display">{SELECT.heading}</h2>
+          <p>{SELECT.sub}</p>
+        </header>
+      </div>
       <div class="select-panels">
         {CHARACTERS.map((c: CharacterId) => {
           const p = PANELS[c];

@@ -48,12 +48,53 @@ function focusFirst(l: Layer): void {
 }
 
 /** Spatial navigation: the nearest focusable in the pressed direction. */
+const canScrollY = (el: HTMLElement): boolean => {
+  if (el.scrollHeight <= el.clientHeight + 1) return false;
+  const o = getComputedStyle(el).overflowY;
+  return o === 'auto' || o === 'scroll';
+};
+
+/** The scrolling panel NAV should move: the one around the focus, else the first one in the layer. */
+function scrollerFor(root: HTMLElement, from: HTMLElement | null): HTMLElement | null {
+  for (let el = from && root.contains(from) ? from : null; el && el !== root.parentElement; el = el.parentElement)
+    if (canScrollY(el)) return el;
+  for (const el of root.querySelectorAll<HTMLElement>('*')) if (el.closest('[data-layer-root]') === root && canScrollY(el)) return el;
+  return null;
+}
+
+/** Scroll by most of a page; false when already at that end. */
+function scrollPage(sc: HTMLElement, down: boolean): boolean {
+  const max = sc.scrollHeight - sc.clientHeight;
+  if (down ? sc.scrollTop >= max - 1 : sc.scrollTop <= 1) return false;
+  sc.scrollBy?.({ top: (down ? 1 : -1) * Math.max(40, sc.clientHeight * 0.6) });
+  if (!sc.scrollBy) sc.scrollTop += (down ? 1 : -1) * Math.max(40, sc.clientHeight * 0.6);
+  return true;
+}
+
+/** Is `el` on screen inside the scroller, or within `slack` px past its edge in the direction of travel? */
+function near(sc: HTMLElement, el: HTMLElement, down: boolean, slack: number): boolean {
+  if (!sc.contains(el)) return true;
+  const s = sc.getBoundingClientRect();
+  const b = el.getBoundingClientRect();
+  return down ? b.top < s.bottom + slack && b.bottom > s.top : b.bottom > s.top - slack && b.top < s.bottom;
+}
+
 function move(root: HTMLElement, dir: 'NAV_UP' | 'NAV_DOWN' | 'NAV_LEFT' | 'NAV_RIGHT'): void {
   const items = focusables(root);
-  if (!items.length) return;
   const cur = document.activeElement as HTMLElement | null;
+  const vertical = dir === 'NAV_UP' || dir === 'NAV_DOWN';
+  const down = dir === 'NAV_DOWN';
+  // Up/down also scrolls long panels (Field Notes, recap, science, settings) so every line can be read
+  // without touch (04-F8): a button within reach gets the focus, otherwise the panel scrolls.
+  const sc = vertical ? scrollerFor(root, cur) : null;
+  if (!items.length) {
+    if (sc) scrollPage(sc, down);
+    return;
+  }
   if (!cur || !items.includes(cur)) {
-    items[0]!.focus();
+    // Focus on a heading inside the layer (recap, science result): scroll. Focus elsewhere: enter the layer.
+    if (sc && cur && root.contains(cur) && scrollPage(sc, down)) return;
+    (items.find((el) => !sc || near(sc, el, down, 0)) ?? items[0]!).focus();
     return;
   }
   const a = cur.getBoundingClientRect();
@@ -81,9 +122,16 @@ function move(root: HTMLElement, dir: 'NAV_UP' | 'NAV_DOWN' | 'NAV_LEFT' | 'NAV_
       best = el;
     }
   }
+  // From outside the panel (its header) any button in it is reachable; inside, only one within reach.
+  const reachable = (el: HTMLElement, s: HTMLElement) =>
+    !s.contains(cur) || (s.contains(el) ? near(s, el, down, s.clientHeight * 0.6) : false);
+  if (sc && !(best && reachable(best, sc)) && scrollPage(sc, down)) return;
   if (best) {
     best.focus();
     best.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  } else if (sc) {
+    // A scrolling panel at its end: stay put instead of wrapping (wrapping would jump the text away).
+    return;
   } else {
     // Wrap around in reading order.
     const i = items.indexOf(cur);
@@ -126,6 +174,26 @@ export function dispatchAction(e: ActionEvent): boolean {
     default:
       return false;
   }
+}
+
+/**
+ * Adds a handler-only layer without Preact (tests stand in for a screen with it). Returns its remover.
+ * The root only needs `isConnected`; the layer never takes focus.
+ */
+export function pushLayer(root: { isConnected: boolean }, handler: LayerHandler, z = 1): () => void {
+  const layer: Layer = {
+    id: nextId++,
+    z,
+    root: () => root as HTMLElement,
+    handler: () => handler,
+    onBack: () => undefined,
+    autoFocus: false,
+  };
+  layers.push(layer);
+  return () => {
+    const i = layers.indexOf(layer);
+    if (i >= 0) layers.splice(i, 1);
+  };
 }
 
 /**

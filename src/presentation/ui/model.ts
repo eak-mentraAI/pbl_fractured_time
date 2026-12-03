@@ -41,6 +41,26 @@ export type UiModel = {
   remapping: Action | null;
   /** The ending screen offers Replay from San Jacinto only if that save exists. */
   hasSanJacinto: boolean;
+  /** The iPad is held upright: the rotate card covers the game, timers stop and input is ignored. */
+  portrait: boolean;
+};
+
+/**
+ * Choices, science answers and yes/no prompts ignore A/B/X/Y (and taps) for this long after they
+ * appear, so mashing through dialogue can't answer them by accident. The choice timer starts after it.
+ */
+export const REVEAL_MS = 450;
+
+/** The current choice's timer, kept by the Director on its own clock (null when no choice is up). */
+export type ChoiceClock = {
+  /** Matches UiModel.seq of the choice this clock belongs to. */
+  seq: number;
+  /** True once the reveal is over and the options take input. */
+  shown: boolean;
+  /** Time counted so far (paused while overlays, portrait, a hidden page or Read-to-me hold it). */
+  elapsedMs: number;
+  /** Full time for this choice with the timer multiplier, or null when untimed. */
+  totalMs: number | null;
 };
 
 export interface UiActions {
@@ -75,6 +95,7 @@ export type Store<T> = { get(): T; subscribe(fn: () => void): () => void };
 export type AppDeps = {
   store: Store<UiModel>;
   qteStore: Store<QteView | null>;
+  choiceStore: Store<ChoiceClock | null>;
   actions: UiActions;
   pack: ContentPack;
   input: InputHub;

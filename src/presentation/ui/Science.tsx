@@ -4,7 +4,8 @@ import type { Request } from '../../core/engine';
 import type { Speech } from '../../systems/speech/index';
 import { AssetImg, Glyph, RippleMark, SLOT_ACTION, SpeakButton, Star } from './common';
 import { useLayer } from './focus';
-import type { UiActions, UiModel } from './model';
+import { REVEAL_MS, type UiActions, type UiModel } from './model';
+import { disciplineMark } from './present';
 import { NOTEBOOK, SYSTEM } from './text';
 
 type Base = { m: UiModel; a: UiActions; speech: Speech };
@@ -48,10 +49,13 @@ export function ScienceCue({ req, m, a }: Base & { req: Extract<Request, { kind:
 export function SciencePuzzle({ req, m, a, speech }: Base & { req: Extract<Request, { kind: 'science' }> }) {
   const ref = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
+  // Taps on an answer only count once the question has been on screen for REVEAL_MS (03-F6).
+  const shownAt = useRef(0);
   const pz = req.puzzle;
   const readAll = [pz.question, ...pz.answers.filter((x) => !x.eliminated).map((x) => `${x.slot}. ${x.text}`)].join(' ');
   useEffect(() => {
     busy.current = false;
+    shownAt.current = performance.now();
     if (m.profile.settings.readToMe && m.speechAvailable) speech.speak(readAll);
   }, [req]);
   const answer = (slot: 'A' | 'B' | 'X') => {
@@ -87,15 +91,19 @@ export function SciencePuzzle({ req, m, a, speech }: Base & { req: Extract<Reque
           <AssetImg id={pz.picture} alt={pz.title} />
         </div>
         <div class="science-main">
-          <h2 class="display science-title">🧪 {pz.title}</h2>
+          <h2 class="display science-title">
+            <span class="discipline-mark" aria-hidden="true">{disciplineMark(pz.discipline)}</span> {pz.title}
+          </h2>
           <p class="question">
             {pz.question} <SpeakButton speech={speech} available={m.speechAvailable} text={pz.question} small />
           </p>
           {fb && (
             <div class="feedback" data-testid="feedback">
-              <p>
-                <b>Here's why:</b> {fb.why ?? ''}
-              </p>
+              {fb.why && (
+                <p>
+                  <b>Here's why:</b> {fb.why}
+                </p>
+              )}
               {fb.warn && <p class="warn">⚠️ {fb.warn}</p>}
             </div>
           )}
@@ -107,7 +115,7 @@ export function SciencePuzzle({ req, m, a, speech }: Base & { req: Extract<Reque
                   data-testid={`answer-${x.slot}`}
                   disabled={x.eliminated}
                   aria-disabled={x.eliminated}
-                  onClick={() => answer(x.slot)}
+                  onClick={() => performance.now() - shownAt.current >= REVEAL_MS && answer(x.slot)}
                 >
                   <Glyph action={SLOT_ACTION[x.slot]!} glyphs={m.glyphs} mapping={m.mapping} slot={x.slot} />
                   <span class="answer-text">
@@ -140,11 +148,17 @@ const RESULT_WORD = { correct: ['✓', 'Right'], ripple: ['✓', 'Right'], wrong
 
 export function ScienceResult({ req, m, a, speech }: Base & { req: Extract<Request, { kind: 'scienceResult' }> }) {
   const ref = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
   const done = useRef(false);
   const [icon, word] = RESULT_WORD[req.result];
+  const showCorrect = req.result === 'wrong';
   const note = `${req.noteWord}: ${req.noteCard} ${req.known}`;
-  const all = [word, req.explain, req.warn, note, req.tryAtHome].filter(Boolean).join(' ');
+  const all = [word, showCorrect ? `✓ ${req.correctText}` : '', req.explain, req.warn, note, req.tryAtHome].filter(Boolean).join(' ');
   useEffect(() => {
+    // Open at the top with the verdict in view; focus the verdict without scrolling to the button.
+    if (panel.current) panel.current.scrollTop = 0;
+    head.current?.focus({ preventScroll: true });
     if (m.profile.settings.readToMe && m.speechAvailable) speech.speak(all);
   }, []);
   const go = () => {
@@ -155,6 +169,7 @@ export function ScienceResult({ req, m, a, speech }: Base & { req: Extract<Reque
   };
   useLayer(ref, {
     z: 1,
+    autoFocus: false,
     handler: (e) => {
       if (!e.down) return false;
       if (e.action === 'CONFIRM') return go(), true;
@@ -164,16 +179,24 @@ export function ScienceResult({ req, m, a, speech }: Base & { req: Extract<Reque
   });
   return (
     <div class="science-wrap" ref={ref} data-testid="science-result">
-      <div class="science paper-panel result">
-        <div class={`result-head ${req.result}`} data-testid="science-verdict">
+      <div class="science paper-panel result" ref={panel}>
+        <div class={`result-head ${req.result}`} data-testid="science-verdict" ref={head} tabIndex={-1}>
           <span class="result-icon">{icon}</span> <span class="result-word">{word}</span>
           {req.result === 'ripple' && <RippleMark />}
           {req.star && <Star />}
         </div>
+        {showCorrect && (
+          <div class="answer-card correct-answer" data-testid="science-correct">
+            <span class="result-icon ok" aria-hidden="true">
+              ✓
+            </span>
+            <span class="answer-text">{req.correctText}</span>
+          </div>
+        )}
         {req.explain && <p class="explain">{req.explain}</p>}
         {req.warn && req.result === 'wrong' && <p class="warn">⚠️ {req.warn}</p>}
         <div class="note-card">
-          <span class="stamp">🧪 Science Notebook</span>
+          <span class="stamp">{disciplineMark(req.discipline)} Science Notebook</span>
           <p>
             <b>{req.noteWord}</b>: {req.noteCard}
           </p>
@@ -186,7 +209,7 @@ export function ScienceResult({ req, m, a, speech }: Base & { req: Extract<Reque
           </div>
         )}
         <div class="card-controls">
-          <button class="menu-btn big" data-testid="science-continue" data-autofocus onClick={go}>
+          <button class="menu-btn big" data-testid="science-continue" onClick={go}>
             <Glyph action="CONFIRM" glyphs={m.glyphs} mapping={m.mapping} slot="A" /> ▶
           </button>
         </div>

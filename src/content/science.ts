@@ -1,6 +1,6 @@
 // The science puzzles. Player text is copied exactly from GAME_STATE.md §5c (generated, then checked in).
 // Effects follow the §5b table.
-import { add, gte, ifThen, is, isnt } from './dsl';
+import { add, gte, ifThen, is, isnt, toast } from './dsl';
 import type { Puzzle, PuzzleId } from './schema';
 
 export const puzzles: Record<PuzzleId, Puzzle> = {
@@ -90,7 +90,12 @@ export const puzzles: Record<PuzzleId, Puzzle> = {
     known: "✔ Boiling to clean: known in 1836 · ✖ Germs cause infections: proven in the 1860s–1870s",
     rowanEliminates: 'X',
     correctEffects: [add('suspicion', -5)],
-    rippleExtra: [add('timeline_risk', 10), ifThen(isnt('courier_plan', 'leave_alone'), [add('courier_trust', 1)])],
+    rippleExtra: [
+      add('timeline_risk', 10),
+      ifThen(isnt('courier_plan', 'leave_alone'), [add('courier_trust', 1)]),
+      // Script 04 toast, shown with the answer; it replaces the generic "🌀 Time ripples." (§4: one 🌀 toast).
+      toast('🌀 Time ripples. That idea is about thirty years early.'),
+    ],
     wrongEffects: [add('suspicion', 5)],
     bonus: { morgan: [ifThen(isnt('courier_plan', 'leave_alone'), [add('courier_trust', 1)])] },
   },

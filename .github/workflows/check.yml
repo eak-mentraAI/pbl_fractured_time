@@ -1,0 +1,60 @@
+# Runs on every push and pull request: the same checks as `npm run check`, a production build (which
+# validates first and then checks the precache), and the Playwright runs.
+# There is no deploy step: hosting has not been chosen yet (WP-20).
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck, lint, unit tests, validate
+        run: npm run check
+
+      # Cut-outs (art/cutouts/) are not committed until a person approves them (WP-02), so this
+      # build shows portrait cards in their place and says so loudly.
+      - name: Build pictures
+        run: npm run assets
+
+      - name: Build (validates first, then checks the precache)
+        run: npm run build
+
+      - name: Changed picture gets a new precache revision
+        run: node tools/check_build.mjs --revision-test
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: End-to-end
+        run: npx playwright test
+        env:
+          CI: '1'
+
+      - name: Keep the Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7

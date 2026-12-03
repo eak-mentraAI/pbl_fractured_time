@@ -18,7 +18,8 @@
   --shadow: 0 0.5rem 1.4rem rgba(43, 29, 14, 0.28);
   --radius: 0.6rem;
   --fs-body: max(calc(20px * var(--ts)), calc(1.2rem * var(--ts)));
-  --fs-small: max(calc(17px * var(--ts)), calc(1rem * var(--ts)));
+  /* TECH_SPEC §4: no body text under 20 px, so the small size is 20 px at Normal. */
+  --fs-small: max(calc(20px * var(--ts)), calc(1.1rem * var(--ts)));
   --fs-big: calc(1.6rem * var(--ts));
   --fs-display: calc(2.6rem * var(--ts));
   --touch: 56px;
@@ -208,7 +209,7 @@ button {
   color: #fff;
   font-family: var(--font-read);
   font-weight: 700;
-  font-size: 0.8em;
+  font-size: max(calc(20px * var(--ts)), 0.8em);
   line-height: 1;
   flex: none;
 }
@@ -263,9 +264,10 @@ button {
   flex: none;
 }
 .speak-btn.small {
-  min-width: 44px;
-  min-height: 44px;
-  font-size: 1rem;
+  /* TECH_SPEC §4: every touch target is at least 56 px. */
+  min-width: var(--touch);
+  min-height: var(--touch);
+  font-size: max(calc(20px * var(--ts)), 1.1rem);
   vertical-align: middle;
   margin-left: 0.3rem;
 }
@@ -311,7 +313,91 @@ button {
   }
 }
 
-/* ---------- high contrast ---------- */
+/* ---------- high contrast ----------
+   Every text sits on a solid black panel and reaches at least 7:1 (WCAG AAA).
+   Story colours (right, wrong, ripples, facts) switch to light tints of the same hue. */
+.hc {
+  --ok: #7ee787;
+  --bad: #ff9b8f;
+  --warn: #ffd400;
+  --ripple: #9ec5ff;
+  --accent: #ffd400;
+  --ink-soft: #e0e0e0;
+  --focus: #ffd400;
+}
+.hc body {
+  background: #000;
+  color: #fff;
+}
+.hc .logo,
+.hc .tagline,
+.hc .title-foot > *,
+.hc .select-head,
+.hc .select-text,
+.hc .hud-btn,
+.hc .date-banner,
+.hc .journal-stamp,
+.hc .note-card,
+.hc .try-home,
+.hc .feedback,
+.hc .memorial,
+.hc .tab,
+.hc .close-btn,
+.hc .glyph,
+.hc .stamp,
+.hc .ff-btn,
+.hc .qte-prompt,
+.hc .qte-stage,
+.hc .qte-countdown,
+.hc .qte-result,
+.hc .qte-glyph,
+.hc .qte-watcher,
+.hc .qte-holdtip,
+.hc .qte-key,
+.hc .bar-icon,
+.hc .meter,
+.hc .story-card,
+.hc .notice,
+.hc .choice-prompt {
+  background: #000 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+.hc .hud-btn.compass {
+  background: transparent !important;
+  border: none !important;
+}
+.hc .qte-glyph.current,
+.hc .tab.on {
+  background: #ffd400 !important;
+  color: #000 !important;
+}
+.hc .qte,
+.hc .qte.phase-paused,
+.hc .advance-hint,
+.hc .answer-card.eliminated,
+.hc .menu-btn[disabled],
+.hc .meter .help {
+  opacity: 1 !important;
+}
+.hc .menu-btn[disabled] {
+  border-style: dashed !important;
+}
+.hc .qte {
+  background: rgba(0, 0, 0, 0.6);
+}
+.hc .timer-bar,
+.hc .progress-bar,
+.hc .qte-zone {
+  background: #000 !important;
+  border: 2px solid #fff !important;
+}
+.hc .progress-fill {
+  background: #9ec5ff !important;
+}
 .hc .paper-panel,
 .hc .dialogue,
 .hc .choice-card,

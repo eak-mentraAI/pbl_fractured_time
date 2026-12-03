@@ -1,0 +1,17 @@
+# Red team 3 — code robustness, saves, input (2 Dec 2026)
+
+Reviewer: AI red-team agent (read-only). Proof scripts used a fake DOM harness driving the real Director. Baseline: vitest 150/150, tsc clean. `tests/unit/director.test.ts` does not exercise the Director class.
+
+- **F1 · HIGH · Continuing from the checkpoint / San Jacinto save silently overwrites another journey** (`src/app/Director.ts:235-243` loadSlot): picks the newest same-character slot, else an empty one, else slot 1, without asking. Proved: an older Rowan journey in slot 2 is overwritten while slots 1 and 3 are empty. Also: loading any save at CHECKPOINT/S2_ENTRY re-writes the shared checkpoint/San Jacinto slot and shows "Checkpoint saved" again. Fix: prefer an empty slot, else the overwrite confirm screen; only write the shared slots when the run moves into those nodes.
+- **F2 · MEDIUM-HIGH · Pause or gamepad disconnect mid-QTE leaves keys "held"** (`Director.ts:424-428`, `systems/qte/index.ts:26,58`): key-ups during pause never reach the QTE; stealth keeps moving after resume → fail. Proved with C1_SNEAK. Fix: always forward key-ups to the runner, or clear held on pause/resume.
+- **F3 · MEDIUM · Cancelling a controller remap leaves the capture armed** (`Director.ts:535-547, 499-503`, `systems/input/index.ts:207-210`): a later button press silently remaps. Also two "Change" taps queue two captures; keyboard players can't leave Settings while remapping. Fix: cancelCapture() on close; EVADE cancels.
+- **F4 · MEDIUM · Choice timer fires instantly after returning from a hidden page** (`Play.tsx:211-218`): dt includes time away. Fix: cap dt or pause on hidden (open pause overlay on visibilitychange hidden).
+- **F5 · MEDIUM · Boot fails completely when IndexedDB can't open** (`main.ts:54,91-94`, `storage/index.ts:149`): no in-memory fallback; no `terminated` reopen; loadSlot/refreshSlots rejections uncaught. Fix: memory SaveStore + notice; reopen on terminated; try/catch with message.
+- **F6 · MEDIUM · Mashing A through dialogue can pick choice option A by accident** (`Play.tsx:232-246, 261-267`): choices accept input before the 450 ms reveal. Fix: ignore input until shown; ignore a CONFIRM whose key-down began before mount.
+- **F7 · LOW-MEDIUM · Profile writes lost if the app is killed soon after a change** (`Director.ts:117-121, 475-477`): 400 ms debounce not flushed on hidden.
+- **F8 · LOW-MEDIUM · A save that passes the loose schema but can't be resumed breaks Continue for good** (`Director.ts:227-249`, `storage/index.ts:25-35, 234-247`): resume not in try/catch; Continue always loads the newest; imported timestamps kept. Fix: try resume → restart chapter → backup → message; re-stamp on import.
+- **F9 · LOW · Timed-out choices logged with atMs 0; mid-choice timer-length change half applied** (`Play.tsx:195-230`, stale closures). Fix: refs.
+- **F10 · LOW · Stage tweens/timers never cleaned up** (`StageScene.ts:187, 199-216, 262, 269-273`): infinite tweens and the lantern TimerEvent survive layer destroy. Fix: killTweensOf + remove timer events.
+- **F11 · LOW (latent, no sound files yet) · Music loop race** (`systems/audio/index.ts:71-99`).
+
+Checked OK: engine determinism; puzzle tries/hints survive reload; hidden mid-QTE restarts the QTE; QTE result during Save & Quit; lab boost notice survives reload; atomic save + backup; migration rejects newer; persist(); SW update waits for cold start; offline register; key repeat filtered; blur releases keys; stale input layers dropped; double-press guards on Science/Prompt/Recovery/Choice.

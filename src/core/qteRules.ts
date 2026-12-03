@@ -43,6 +43,10 @@ export function resolveQte(pack: ContentPack, s: Session, id: QteId, attempt: nu
   const mult = (ch.qteMultiplier[spec.category] ?? 1) * (mod.windowMultiply ?? 1);
   const add = mod.windowAddMs ?? 0;
   const win = (ms: number | undefined) => (ms === undefined ? undefined : Math.round((ms + add) * mult));
+  // §5d has one "window" formula: the multipliers also widen the stealth reaction window and the
+  // timed-press hit zone (pressTargetMs), as the settings multiplier already does in the pattern runner.
+  // windowAddMs is a time bonus for the whole QTE, so it isn't added to these short windows.
+  const zone = (ms: number | undefined) => (ms === undefined ? undefined : Math.round(ms * mult));
   const r: ResolvedQteSpec = {
     id,
     pattern: spec.pattern,
@@ -53,7 +57,7 @@ export function resolveQte(pack: ContentPack, s: Session, id: QteId, attempt: nu
     inputs: spec.inputs,
     presses: spec.presses,
     stages: spec.stages,
-    pressTargetMs: spec.pressTargetMs,
+    pressTargetMs: zone(spec.pressTargetMs),
     attempt,
   };
   if (id === 'S_EXTRACT') {

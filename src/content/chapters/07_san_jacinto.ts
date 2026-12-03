@@ -1,6 +1,6 @@
 // S — San Jacinto (camp + battle, one chapter in v3). Script: docs/script/07_san_jacinto.md.
 // Rules: docs/GAME_STATE.md §5 "S — San Jacinto".
-// NOTE: *emphasis* / **bold** markers from the script are dropped from the text (the UI shows plain text).
+// NOTE: **bold** markers from the script are dropped; *emphasis* in spoken lines is kept (the dialogue box shows it in italics).
 import {
   n,
   you,
@@ -24,11 +24,12 @@ import {
   record,
   expose,
   ifThen,
+  toast,
 } from '../dsl';
-import type { Condition, StoryNode } from '../schema';
+import type { Condition, StageSpec, StoryNode } from '../schema';
 const ch = 's';
 
-const camp = { bg: 'j01_army_camp' };
+const camp: StageSpec = { bg: 'j01_army_camp' };
 
 /** S1_COMPANION is offered only in the full game, if Jonah got out and the Treviños trust you. */
 const offerCompanion: Condition = all(
@@ -120,9 +121,8 @@ export const nodes: StoryNode[] = [
     },
     onWrong: {
       lines: ls('CHEM_BATTERY.fail', [
-        // NOTE: the puzzle's ✗ effect (supplies −1 if the kit had something) has already run when these lines are
-        // chosen, so "kit had something" can't be read exactly. supplies ≥ 1 afterwards means the kit was used for sure;
-        // a player who used their LAST item (supplies 1 → 0) sees the empty-kit line. Needs an engine/schema hook to be exact.
+        // A science result's lines read the state from BEFORE the answer's effects (engine, GAME_STATE §4), so
+        // supplies here is the kit as it was when you answered: "kit had something" is exact.
         n(
           'Nothing. But the copper wire and salt in your kit give a small charge. Two different metals would do more.',
           {
@@ -209,7 +209,7 @@ export const nodes: StoryNode[] = [
         effects: [set('knowledge_claim', 'doubted')],
         lines: ls('C5_CLAIM.X', [
           you('neutral', 'What will the general do, Captain? Fight, or keep walking?', {
-            v: { R: 'Captain, what do you think happens tomorrow?' },
+            v: { R: 'Captain, what do *you* think happens tomorrow?' },
           }),
           say('REED', 'stern', "That's a question for generals. An odd one for a girl."),
         ]),
@@ -271,7 +271,7 @@ export const nodes: StoryNode[] = [
     onFail: {
       effects: [set('knowledge_claim', 'doubted'), add('suspicion', 15)],
       lines: ls('S_TRICK.fail', [
-        say('WILL', 'nervous', "Captain said watch you here. You're staying right here."),
+        say('WILL', 'nervous', "Captain said watch you *here*. You're staying right here."),
       ]),
       to: 'C5_RIPPLE_CHECK',
     },
@@ -463,12 +463,14 @@ export const nodes: StoryNode[] = [
           set('companion_saved', true),
           expose,
           add('device_integrity', -20),
+          // Script toast; it replaces the engine's "🌀 Someone saw the device." (GAME_STATE §4: one toast).
+          toast('🌀 Time ripples. They saw the device.'),
         ],
         lines: ls('C6_FINAL.X', [
           n('You pull [companion] free and into the grove.'),
           you('determined', "Stay down. Don't be scared of the light."),
           n('You raise the compass. It blazes, then dims. [companion] sees everything.'),
-          say('COMPANION', undefined, 'What… what are you?'),
+          say('COMPANION', undefined, 'What… what *are* you?'),
           you('neutral', 'A friend from a long way off. Remember me kindly.'),
         ]),
         to: 'S_EXTRACT',
@@ -531,9 +533,17 @@ export const nodes: StoryNode[] = [
       n('You know every safe step here.', { when: is('intel', true) }),
       n('The compass sputters. The window shudders with it.', { when: lt('device_integrity', 40) }),
     ]),
-    // NOTE: the script has one prompt per stage (①–⑤); the schema has a single prompt, so they are joined here.
-    prompt:
-      'Through the smoke! · Over the fallen oak! · Around the marsh! · Hold the compass steady… · JUMP!',
+    // The script has one prompt per stage (①–⑤); the overlay shows them one at a time.
+    prompt: 'Through the smoke!',
+    stagePrompts: ['Through the smoke!', 'Over the fallen oak!', 'Around the marsh!', 'Hold the compass steady…', 'JUMP!'],
+    // Script 07 S_EXTRACT ✗ (lab boost) and ✗ (second chance: Ellis). Shown instead of the generic lab notice.
+    retryLines: {
+      labBoost: ls('S_EXTRACT.boost', [
+        n('You stumble. The window starts to close—'),
+        vegaLab("Not yet it doesn't. Boosting the signal. Go again!"),
+      ]),
+      recovery: ls('S_EXTRACT.retry', [you('determined', 'Okay. New idea.')]),
+    },
     onSuccess: {
       effects: [set('extraction_result', 'success')],
       lines: ls('S_EXTRACT.ok', [n('Light. Wind. The sound of a thousand pages turning at once.')]),
