@@ -180,10 +180,12 @@
 .select-art {
   width: 100%;
   flex: 1 1 auto;
-  /* The girl stays visible at every text size. */
-  min-height: max(11rem, 38%);
+  /* The girl stays visible at every text size and on shorter iPad screens: the picture keeps at
+     least half the card (the text scrolls instead), and the crop centres on the faces, which sit
+     about a quarter of the way down each picture. */
+  min-height: max(11rem, 50%);
   object-fit: cover;
-  object-position: top;
+  object-position: 50% 28%;
 }
 .select-text {
   display: flex;
