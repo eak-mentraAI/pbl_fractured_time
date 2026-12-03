@@ -1,9 +1,10 @@
 // Title, New Journey (mode), Character select, Confirm, Skip training, Overwrite.
 import type { ComponentChildren } from 'preact';
-import { useRef } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { CHARACTERS, type CharacterId, type ContentPack } from '../../content/schema';
 import { AssetImg, Glyph } from './common';
 import { useLayer } from './focus';
+import { Modal } from './Overlays';
 import type { UiActions, UiModel } from './model';
 import { CONFIRM, MODE, PANELS, SELECT, SKIP_TUTORIAL, SYSTEM, TITLE } from './text';
 
@@ -14,8 +15,14 @@ export function Title({ m, a }: P) {
   useLayer(ref, { z: 5 });
   const s = m.profile.settings;
   const endings = new Set(m.profile.endingsSeen).size;
+  const [about, setAbout] = useState(false);
   return (
     <div class="screen title-screen" ref={ref} data-testid="title">
+      {about && (
+        <Modal m={m} z={10} title={TITLE.aboutLabel} onClose={() => setAbout(false)} testid="about" class="about-modal">
+          <p class="about-text">{TITLE.about}</p>
+        </Modal>
+      )}
       <div class="title-logo">
         <h1 class="logo">{TITLE.logo}</h1>
         <p class="tagline">{TITLE.tagline}</p>
@@ -83,7 +90,12 @@ export function Title({ m, a }: P) {
         </p>
       </div>
       <div class="title-foot">
-        {!m.gamepadConnected && <span class="controller-prompt">🎮 {TITLE.controller}</span>}
+        <button class="info-btn" aria-label={TITLE.aboutLabel} title={TITLE.aboutLabel} data-testid="title-info" onClick={() => setAbout(true)}>
+          <span class="info-dot" aria-hidden="true">i</span>
+        </button>
+        {!m.gamepadConnected && (
+          <span class="controller-prompt">🎮 {m.glyphs === 'touch' || m.glyphs === 'keyboard' ? TITLE.controllerOptional : TITLE.controller}</span>
+        )}
         <OfflineBadge m={m} />
       </div>
     </div>

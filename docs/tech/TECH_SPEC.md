@@ -25,7 +25,7 @@ This spec does not repeat rules. Where it names a rule, GAME_STATE.md has the de
 | | |
 |---|---|
 | What | An illustrated choice-and-QTE adventure in two parts: a short game of about 14 minutes (to the checkpoint after the Alamo) and a full game of about 22–27 minutes. 7 science puzzles, 3 playable characters, 5 endings (15 character × ending slots). A demo mode of about 13 minutes. |
-| Where | Installed PWA on iPad Safari, landscape, **fully offline after install**. Also runs in desktop Chrome, Safari and Firefox. |
+| Where | Installed PWA on iPad (and iPhone) Safari, landscape, **fully offline after install**. Hosted on GitHub Pages. Also runs in desktop Chrome, Safari and Firefox. |
 | Input | Bluetooth Xbox or PlayStation controller, touch, keyboard. All three can finish the game. |
 | Backend | None. Static files over HTTPS. No analytics, no remote fonts, no network calls at runtime. |
 | Language | English only. Every line still has a stable ID. |
@@ -62,6 +62,7 @@ Install the latest stable release of each at setup and pin exact versions in the
 - Portrait orientation shows a full-screen "Turn your iPad sideways" card. iOS ignores the manifest orientation lock, so this is required.
 - Minimum touch target 56 × 56 CSS px. Body text never below 20 CSS px at "Normal" size.
 - Scene paintings have ragged paper edges painted in. Do not crop them off.
+- **iPhone (landscape)** is supported too (3 Dec 2026): a compact layout under `@media (max-height: 500px)` tightens spacing (two-column choices, scrolling panels) without shrinking text or touch targets. `tests/e2e/phone.spec.ts` checks iPhone SE and iPhone 15 Pro Max (text ≥ 17 px, every button tappable and on screen).
 
 ## 5. Game flow
 

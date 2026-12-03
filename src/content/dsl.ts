@@ -22,6 +22,7 @@ type Opt = {
   when?: Condition;
   hard?: boolean;
   skipped?: boolean;
+  device?: { touch?: string; keyboard?: string };
   fullOnly?: boolean;
   demoOnly?: boolean;
   only?: ('R' | 'M' | 'E')[];
@@ -41,6 +42,7 @@ function mk(speaker: Speaker, face: string | undefined, text: string, o: Opt = {
   if (o.when) l.when = o.when;
   if (o.hard) l.hard = true;
   if (o.skipped) l.skippedOnly = true;
+  if (o.device) l.byDevice = o.device;
   if (o.fullOnly) l.fullOnly = true;
   if (o.demoOnly) l.demoOnly = true;
   if (o.only) l.onlyFor = o.only.map((k) => CH[k]);

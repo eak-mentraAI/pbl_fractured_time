@@ -1,6 +1,6 @@
 # Runs on every push and pull request: the same checks as `npm run check`, a production build (which
 # validates first and then checks the precache), and the Playwright runs.
-# There is no deploy step: hosting has not been chosen yet (WP-20).
+# Publishing to GitHub Pages is in deploy.yml (main only).
 name: check
 
 on:
@@ -32,8 +32,7 @@ jobs:
       - name: Typecheck, lint, unit tests, validate
         run: npm run check
 
-      # Cut-outs (art/cutouts/) are not committed until a person approves them (WP-02), so this
-      # build shows portrait cards in their place and says so loudly.
+      # Cut-outs (art/cutouts/) were approved and committed on 3 Dec 2026.
       - name: Build pictures
         run: npm run assets
 

@@ -508,3 +508,183 @@
   font-style: italic;
   color: var(--ink-soft);
 }
+
+/* Scrolling columns: children keep their full height and the column scrolls, instead of
+   squeezing a button below its text (seen on the New Journey buttons on short screens). */
+.title-menu > *,
+.mode-panel > *,
+.menu-col > *,
+.recap > * {
+  flex-shrink: 0;
+}
+
+/* ---------- phones in landscape (short screens) ---------- */
+@media (max-height: 500px) {
+  .center-screen,
+  .center-wrap,
+  .modal-backdrop,
+  .recap-screen {
+    padding: 0.5rem;
+  }
+
+  /* title: logo, tagline and badges on the left; the menu takes the full height on the right */
+  .title-screen {
+    grid-template-columns: 1fr minmax(15rem, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 0.6rem 1rem 0.5rem;
+    gap: 0.4rem 1rem;
+  }
+  .title-logo {
+    padding-top: 0;
+    min-height: 0;
+  }
+  .logo {
+    font-size: min(calc(3.4rem * var(--ts)), 11vh);
+    max-width: none;
+  }
+  .tagline {
+    margin-top: 0.3rem;
+    font-size: var(--fs-body);
+  }
+  .title-menu {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    width: 100%;
+    max-width: 24rem;
+    align-self: stretch;
+    min-height: 0;
+    gap: 0.45rem;
+  }
+  .toggle-label {
+    min-width: 0;
+  }
+  .title-foot {
+    grid-column: 1;
+    grid-row: 2;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.3rem 0.5rem;
+  }
+  .controller-prompt,
+  .offline-badge {
+    padding: 0.1rem 0.7rem;
+  }
+
+  /* mode */
+  .mode-panel {
+    width: min(40rem, 100%);
+    gap: 0.5rem;
+  }
+  .mode-panel .menu-btn.big {
+    padding: 0.4rem 0.8rem;
+  }
+
+  /* select: smaller header, art and name both visible in each panel */
+  .select-screen {
+    padding: 0.5rem 1rem;
+    gap: 0.5rem;
+  }
+  .select-top {
+    gap: 0.6rem;
+  }
+  .select-head {
+    padding: 0.2rem 0.8rem;
+  }
+  .select-head .display {
+    font-size: calc(1.8rem * var(--ts));
+  }
+  .select-panels {
+    gap: 0.6rem;
+  }
+  /* The picture keeps most of the panel; the name shows under it and the rest scrolls. */
+  .select-art {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 6.5rem;
+    max-height: calc(100vh - 14rem);
+    max-height: calc(100dvh - 14rem);
+  }
+  .select-text {
+    padding: 0.4rem 0.7rem 0.6rem;
+  }
+  .name-line {
+    font-size: calc(1.5rem * var(--ts));
+  }
+
+  .yesno {
+    gap: 0.7rem;
+  }
+
+  /* modals use the whole height; the body scrolls */
+  .modal {
+    max-height: 100%;
+    width: min(64rem, 100%);
+  }
+  .modal-head {
+    padding: 0.2rem 0.5rem 0.2rem 0.9rem;
+  }
+  .modal-head .display {
+    font-size: calc(1.6rem * var(--ts));
+  }
+  .modal-body {
+    padding: 0.6rem 0.9rem 0.9rem;
+  }
+  .menu-col {
+    gap: 0.5rem;
+  }
+  .meters {
+    gap: 0.6rem;
+  }
+  .meter {
+    padding: 0.5rem 0.7rem;
+  }
+  .tabs {
+    margin-bottom: 0.5rem;
+  }
+  .setting-row {
+    padding: 0.25rem 0;
+  }
+
+  /* recap */
+  .recap {
+    width: min(62rem, 100%);
+    gap: 0.5rem;
+  }
+  .recap-emblem {
+    width: 4rem;
+    height: 4rem;
+  }
+}
+
+/* Title: small "i" button that opens the About modal (owner request, 3 Dec 2026).
+   The visible circle is small; the tap area stays 56 px. */
+.info-btn {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.info-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--ink, #3b2a1a);
+  background: var(--paper, #f4ead5);
+  color: var(--ink, #3b2a1a);
+  display: grid;
+  place-items: center;
+  font: italic 700 20px/1 Georgia, 'Times New Roman', serif;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.info-btn:focus-visible { outline: none; }
+.info-btn:focus-visible .info-dot { outline: 3px solid var(--focus, #1f6feb); outline-offset: 2px; }
+.about-modal { max-width: 34rem; }
+.about-text { font-size: max(20px, 1.25rem); line-height: 1.5; margin: 0.5rem 0 1rem; text-align: center; }
+.hc .info-dot { background: #000; color: #fff; border-color: #fff; }

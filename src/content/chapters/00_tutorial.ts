@@ -39,7 +39,10 @@ export const nodes: StoryNode[] = [
     leadIn: ls('TUT_CONTROLS.lead', [
       t1('neutral', 'Walk to the sample table.'),
       // NOTE: on-screen "Prompt:" and "Tip card:" text is shown as toast-style lines.
-      toastLine('Move with the left stick or D-pad.'),
+      // D10 (user approved 3 Dec 2026): touch and keyboard wording.
+      toastLine('Move with the left stick or D-pad.', {
+        device: { touch: 'Tap the arrows on the screen to move.', keyboard: 'Move with the arrow keys.' },
+      }),
       t2('neutral', "People will ask you questions. Answer fast. What's our mission called?"),
     ]),
     prompt: "What's our mission called?",
@@ -85,6 +88,7 @@ export const nodes: StoryNode[] = [
       t1('neutral', 'Now steady the compass. Follow the arrows.'),
     ]),
     prompt: 'Press each arrow as it lights up!',
+    promptByDevice: { touch: 'Tap each arrow as it lights up!', keyboard: 'Press each arrow key as it lights up!' },
     onSuccess: { lines: ls('TUT_PRACTICE.ok', [t2('happy', "Nice. You're ready.")]), to: 'CHEM_INDICATOR' },
     onFail: { lines: ls('TUT_PRACTICE.fail', [t2('happy', "Nice. You're ready.")]), to: 'CHEM_INDICATOR' },
   },
@@ -96,7 +100,12 @@ export const nodes: StoryNode[] = [
     puzzleId: 'CHEM_INDICATOR',
     leadIn: ls('CHEM_INDICATOR.lead', [
       t1('neutral', 'One jar got mislabeled. See the glowing flask?'),
-      toastLine('A glowing flask means science can help. Press X to open it. Press Y for a hint.'),
+      toastLine('A glowing flask means science can help. Press X to open it. Press Y for a hint.', {
+        device: {
+          touch: 'A glowing flask means science can help. Tap it to open it. Tap 💡 for a hint.',
+          keyboard: 'A glowing flask means science can help. Press E to open it. Press Q for a hint.',
+        },
+      }),
     ]),
     onCorrect: { to: 'TUT_FIELD_RULE' },
     onWrong: { to: 'TUT_FIELD_RULE' },

@@ -137,6 +137,8 @@ export type ResolvedLine = {
   style: 'narration' | 'dialogue' | 'lab' | 'toast' | 'stamp' | 'dateLine';
   portrait?: string; // asset id of the expression crop
   text: string;
+  /** Touch / keyboard wording; the shell picks by the player's current device (D10). */
+  byDevice?: { touch?: string; keyboard?: string };
 };
 
 export type Session = {

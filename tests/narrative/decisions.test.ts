@@ -58,3 +58,18 @@ describe('user decisions D1–D20', () => {
     expect(holdPrompt('Heave! Tap left, right, left, right.')).toBe('Heave! Hold to fill the bar.');
   });
 });
+
+describe('D10: tips match the device in use', () => {
+  it('passes touch and keyboard wording through the engine and picks it per device', async () => {
+    const { deviceText } = await import('../../src/presentation/ui/present');
+    const r = play('rowan', 'full', { stopAt: (x) => x.request.kind === 'lines' && x.request.lines.some((l) => l.style === 'toast') });
+    const tip = r.result.request.kind === 'lines' ? r.result.request.lines.find((l) => l.style === 'toast')! : null;
+    expect(tip?.text).toBe('Move with the left stick or D-pad.');
+    expect(deviceText(tip!, 'touch')).toBe('Tap the arrows on the screen to move.');
+    expect(deviceText(tip!, 'keyboard')).toBe('Move with the arrow keys.');
+    expect(deviceText(tip!, 'xbox')).toBe('Move with the left stick or D-pad.');
+    const q = play('rowan', 'full', { stopAt: (x) => x.request.kind === 'qte' });
+    const req = q.result.request;
+    expect(req.kind === 'qte' && deviceText({ text: req.prompt, byDevice: req.promptByDevice }, 'touch')).toBe('Tap each arrow as it lights up!');
+  });
+});

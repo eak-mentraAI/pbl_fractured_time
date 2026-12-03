@@ -5,6 +5,7 @@ import type { Phase, Session } from '../core/state';
 import { CHAPTERS } from '../content/index';
 import type { CharacterId, ContentPack, RunMode, StageSpec, StoryNode } from '../content/schema';
 import { dispatchAction } from '../presentation/ui/focus';
+import { deviceText } from '../presentation/ui/present';
 import { createStore, REVEAL_MS, type ChoiceClock, type Overlay, type Screen, type UiActions, type UiModel } from '../presentation/ui/model';
 import { assetInfo } from '../presentation/ui/common';
 import { SYSTEM, TITLE } from '../presentation/ui/text';
@@ -642,7 +643,7 @@ export class Director implements UiActions {
     this.qteSpec = req;
     const st = this.profile.settings;
     const run = runQte(
-      { ...req.spec, prompt: req.prompt || req.spec.prompt },
+      { ...req.spec, prompt: deviceText({ text: req.prompt || req.spec.prompt, byDevice: req.promptByDevice }, this.m.glyphs) },
       { timerMultiplier: st.timerMultiplier, holdToConfirm: st.holdToConfirm, autoSucceed: st.autoSucceedQte },
       { now: () => performance.now() },
     );

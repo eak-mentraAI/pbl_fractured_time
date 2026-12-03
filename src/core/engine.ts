@@ -77,7 +77,7 @@ export type Request =
       tryAtHome?: string;
       practice: boolean;
     }
-  | { kind: 'qte'; stage: StageSpec; spec: ResolvedQteSpec; prompt: string; stagePrompts?: string[] }
+  | { kind: 'qte'; stage: StageSpec; spec: ResolvedQteSpec; prompt: string; stagePrompts?: string[]; promptByDevice?: { touch?: string; keyboard?: string } }
   | { kind: 'offerRecovery'; qteId: string }
   | { kind: 'notice'; text: string; from: 'LAB' }
   | { kind: 'ending'; ending: EndingId; recap: Recap }
@@ -669,7 +669,14 @@ export function derive(pack: ContentPack, s: Session, opts: RunOptions): Request
       if (ph.p === 'offerRecovery') return { kind: 'offerRecovery', qteId: node.qteId };
       const q = ph as Extract<Session['phase'], { p: 'qte' }>;
       const spec = resolveQte(pack, s, node.qteId, q.attempt, q.difficulty);
-      return { kind: 'qte', stage, spec, prompt: node.prompt, ...(node.stagePrompts ? { stagePrompts: node.stagePrompts } : {}) };
+      return {
+        kind: 'qte',
+        stage,
+        spec,
+        prompt: node.prompt,
+        ...(node.stagePrompts ? { stagePrompts: node.stagePrompts } : {}),
+        ...(node.promptByDevice ? { promptByDevice: node.promptByDevice } : {}),
+      };
     }
     case 'ending':
       return { kind: 'ending', ending: s.state.ending as EndingId, recap: buildRecap(pack, s) };

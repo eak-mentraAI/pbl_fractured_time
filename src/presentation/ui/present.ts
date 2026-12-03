@@ -76,3 +76,13 @@ export function leadIn(paragraph: string): { lead: string | null; rest: string }
 /** Science discipline marks (GAME_STATE §1: flask for chemistry, lever for physics, leaf for biology). */
 export const DISCIPLINE_MARK: Record<string, string> = { chemistry: '🧪', physics: '⚙️', biology: '🌿' };
 export const disciplineMark = (d: string): string => DISCIPLINE_MARK[d] ?? '🧪';
+
+/** D10: the wording for the device in use (controller wording is the base text). */
+export function deviceText(
+  l: { text: string; byDevice?: { touch?: string; keyboard?: string } },
+  glyphs: string,
+): string {
+  if (glyphs === 'touch') return l.byDevice?.touch ?? l.text;
+  if (glyphs === 'keyboard') return l.byDevice?.keyboard ?? l.text;
+  return l.text;
+}

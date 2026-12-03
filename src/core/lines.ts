@@ -49,7 +49,13 @@ export function resolveLines(pack: ContentPack, s: Session, lines: Line[] | unde
       if (labVariant) text = labVariant;
     }
     if (!text) continue;
-    out.push(resolveSpeaker(pack, s, l, substitute(pack, s, text)));
+    const r = resolveSpeaker(pack, s, l, substitute(pack, s, text));
+    if (l.byDevice) {
+      r.byDevice = {};
+      if (l.byDevice.touch) r.byDevice.touch = substitute(pack, s, l.byDevice.touch);
+      if (l.byDevice.keyboard) r.byDevice.keyboard = substitute(pack, s, l.byDevice.keyboard);
+    }
+    out.push(r);
   }
   return out;
 }

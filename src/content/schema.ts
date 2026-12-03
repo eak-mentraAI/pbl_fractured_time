@@ -114,6 +114,8 @@ export type Line = {
   byLab?: Partial<Record<CharacterId, string>>;
   when?: Condition;
   hard?: boolean;
+  /** Wording for touch or keyboard players (D10); the base text is the controller wording. */
+  byDevice?: { touch?: string; keyboard?: string };
   /** Shown only when the player chose "Skip the hardest part" ([if skipped] in the script). */
   skippedOnly?: boolean;
   fullOnly?: boolean;
@@ -196,6 +198,8 @@ export type QteNode = Base & {
   stage: StageSpec;
   qteId: QteId;
   prompt: string;
+  /** Touch / keyboard wording of the prompt (D10). */
+  promptByDevice?: { touch?: string; keyboard?: string };
   /**
    * Staged QTEs: one prompt per stage, word for word from the script (① ② ③ …). The overlay shows
    * one at a time. When a run has fewer stages than prompts, the last prompt stays on the last stage.

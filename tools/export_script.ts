@@ -31,6 +31,7 @@ function line(l: Line): string {
   let out = `${tags}${who}: ${l.text}\n`;
   for (const [k, v] of Object.entries(l.byCharacter ?? {})) out += `  [${k}] ${v}\n`;
   for (const [k, v] of Object.entries(l.byLab ?? {})) out += `  [lab=${k}] ${v}\n`;
+  for (const [k, v] of Object.entries(l.byDevice ?? {})) out += `  [${k}] ${v}\n`;
   return out;
 }
 const lines = (ls?: Line[]) => (ls ?? []).map(line).join('');

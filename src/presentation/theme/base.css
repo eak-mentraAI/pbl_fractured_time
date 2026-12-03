@@ -48,6 +48,9 @@ body {
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  /* iPhone Safari enlarges text on its own when the phone is turned sideways; keep our sizes. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -450,5 +453,29 @@ button {
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- phones in landscape (short screens) ----------
+   An iPhone on its side is 320–430 px tall. Text keeps its size and touch targets stay 56 px;
+   the layout gets tighter instead (less padding, smaller decorative headings, panels that scroll).
+   The notch or Dynamic Island sits on the left or right: #ui already pads by the safe-area insets. */
+@media (max-height: 500px) {
+  :root {
+    --radius: 0.5rem;
+    --shadow: 0 0.3rem 0.9rem rgba(43, 29, 14, 0.28);
+    --fs-display: calc(2rem * var(--ts));
+    /* The in-play HUD row (pause, notes, compass) and the space it takes from the top-right corner. */
+    --hud-w: calc(var(--touch) * 3 + 8px + 1.4rem);
+    --hud-h: calc(var(--touch) + 8px + 0.4rem);
+  }
+  .paper-panel {
+    padding: 0.7rem 0.9rem;
+  }
+  .menu-btn {
+    padding: 0.3rem 0.9rem;
+  }
+  .row {
+    gap: 0.5rem;
   }
 }

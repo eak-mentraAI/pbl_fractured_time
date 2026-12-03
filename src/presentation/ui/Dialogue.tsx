@@ -8,7 +8,7 @@ import type { Speech } from '../../systems/speech/index';
 import { AssetImg, Glyph, SpeakButton, assetInfo } from './common';
 import { useLayer } from './focus';
 import type { UiActions, UiModel } from './model';
-import { emphasis, plainText, revealSpans, type Span } from './present';
+import { deviceText, emphasis, plainText, revealSpans, type Span } from './present';
 
 const CPS = 40;
 const FF_MS = 90;
@@ -31,8 +31,9 @@ export function Dialogue({ lines, m, a, speech, input, paused }: Props) {
   const seenBefore = useMemo(() => new Set(m.profile.seenDialogueIds), []);
   const line = lines[i];
   const reduced = m.profile.settings.reducedMotion;
-  const spans = useMemo(() => emphasis(line?.text ?? ''), [line?.text]);
-  const plain = useMemo(() => plainText(line?.text ?? ''), [line?.text]);
+  const text = line ? deviceText(line, m.glyphs) : '';
+  const spans = useMemo(() => emphasis(text), [text]);
+  const plain = useMemo(() => plainText(text), [text]);
 
   // Walk past non-box lines; send 'advanced' once all lines are done.
   useEffect(() => {
@@ -45,37 +46,47 @@ export function Dialogue({ lines, m, a, speech, input, paused }: Props) {
     }
     const l = lines[i]!;
     if (!inBox(l)) {
-      if (l.style === 'toast') a.toast(l.text);
-      else if (l.style === 'stamp') a.stamp(l.text);
-      else a.dateBanner(l.text);
+      const t = deviceText(l, m.glyphs);
+      if (l.style === 'toast') a.toast(t);
+      else if (l.style === 'stamp') a.stamp(t);
+      else a.dateBanner(t);
       a.markSeen(l.id);
       setI(i + 1);
       return;
     }
     setShown(0);
     a.markSeen(l.id);
-    if (m.profile.settings.readToMe && m.speechAvailable) speech.speak(plainText(l.text));
+    if (m.profile.settings.readToMe && m.speechAvailable) speech.speak(plainText(deviceText(l, m.glyphs)));
   }, [i]);
 
-  // Typewriter.
+  // Typewriter. A new line always starts from its first letter; a pause resumes where it stopped.
+  // (The count is read from a ref: the state value seen here can still belong to the previous line.)
+  const shownRef = useRef(0);
+  shownRef.current = shown;
+  const typedKey = useRef<string | null>(null);
   useEffect(() => {
     if (!line || !inBox(line) || paused) return;
+    const key = `${i}|${line.id}|${text}`;
+    const from = typedKey.current === key ? shownRef.current : 0;
+    typedKey.current = key;
     const len = plain.length;
-    if (shown >= len) return;
+    if (from >= len) return;
     if (reduced) {
       setShown(len);
       return;
     }
-    const t0 = performance.now() - (shown / CPS) * 1000;
+    const t0 = performance.now() - (from / CPS) * 1000;
     let raf = 0;
     const tick = () => {
+      // A pressed mid-line already finished it: stop typing instead of writing an older count back.
+      if (shownRef.current >= len) return;
       const n = Math.min(len, Math.floor(((performance.now() - t0) / 1000) * CPS));
       setShown(n);
       if (n < len) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [i, paused, line && line.text]);
+  }, [i, paused, text]);
 
   // Hold B fast-forwards lines already seen.
   useEffect(() => {
@@ -92,8 +103,10 @@ export function Dialogue({ lines, m, a, speech, input, paused }: Props) {
 
   const advance = () => {
     if (!line) return;
-    if (shown < plain.length) setShown(plain.length);
-    else {
+    if (shown < plain.length) {
+      shownRef.current = plain.length;
+      setShown(plain.length);
+    } else {
       speech.cancel();
       setI(i + 1);
     }

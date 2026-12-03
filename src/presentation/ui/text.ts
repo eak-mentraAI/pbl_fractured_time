@@ -17,9 +17,12 @@ export const TITLE = {
   off: 'Off',
   endingsFound: (x: number) => `Endings found: ${x} / 15`,
   controller: 'Press any button to connect your controller.',
+  controllerOptional: 'Playing with a controller? Press any button to connect it.', // D10, touch/keyboard
   offlineReady: '✔ Ready to play offline',
   offlineDownloading: (pct: number) => `Still downloading the story… ${pct}%`,
   offlineRetry: 'Try again', // written by the builder (D8)
+  aboutLabel: 'About this game',
+  about: 'Nimitz 7th Grade PBL by Ana Sophia Guerra, Jude Saafan, and Grace Kerr', // requested by the owner, 3 Dec 2026
 };
 
 export const MODE = {
