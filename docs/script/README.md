@@ -1,5 +1,7 @@
 # Story Script — second draft
 
+> **Since the game was built (2 Dec 2026), the content pack in `src/content/` is the source of truth for text.** These files are the archived draft it was transcribed from. To read the current script, run `npm run export-script` and open `docs/generated/script.md`. Change text in `src/content/chapters/`, not here.
+
 **Status:** v3 shorter-game pass, 2 Dec 2026 (about 25% fewer words, Part 1 / checkpoint / Part 2, new Stuck and Home Early endings, camp joined to San Jacinto, bird and lever puzzles cut). Matches **GAME_STATE.md design lock v3**. Before that: v2 pass by Claude, 1 Dec 2026, which matched design lock v2 and applies the judge's plan in [`../reviews/script_redteam_v2.md`](../reviews/script_redteam_v2.md). **Not yet reviewed by a person.** Edit anything.
 
 This is the words-and-pictures layer on top of the rules in [`../GAME_STATE.md`](../GAME_STATE.md). If the script and the rules ever disagree, the rules win and the script gets fixed.

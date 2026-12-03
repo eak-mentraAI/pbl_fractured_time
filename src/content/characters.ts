@@ -1,0 +1,40 @@
+import type { CharacterDef, CharacterId } from './schema';
+
+export const characters: Record<CharacterId, CharacterDef> = {
+  rowan: {
+    id: 'rowan',
+    name: 'Rowan',
+    emblem: 'deer',
+    extraRecoveries: 0,
+    qteMultiplier: { stealth: 1.25 },
+    teammates: ['morgan', 'ellis'],
+    portraitPrefix: 'r03_rowan_expressions',
+    selectArt: 'r01_rowan_select',
+    epilogueArt: 'r04_rowan_epilogue',
+    bodyArt: 'r02_rowan_body',
+  },
+  morgan: {
+    id: 'morgan',
+    name: 'Morgan',
+    emblem: 'horseshoe',
+    extraRecoveries: 0,
+    qteMultiplier: { physical: 1.25 },
+    teammates: ['rowan', 'ellis'],
+    portraitPrefix: 'm03_morgan_expressions',
+    selectArt: 'm01_morgan_select',
+    epilogueArt: 'm04_morgan_epilogue',
+    bodyArt: 'm02_morgan_body',
+  },
+  ellis: {
+    id: 'ellis',
+    name: 'Ellis',
+    emblem: 'fox',
+    extraRecoveries: 1,
+    qteMultiplier: {},
+    teammates: ['rowan', 'morgan'],
+    portraitPrefix: 'e03_ellis_expressions',
+    selectArt: 'e01_ellis_select',
+    epilogueArt: 'e04_ellis_epilogue',
+    bodyArt: 'e02_ellis_body',
+  },
+};

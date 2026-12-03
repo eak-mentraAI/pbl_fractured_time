@@ -33,6 +33,7 @@ Source assets: [spec v0.3](docs/design/Texas_Fractured_Time_Game_Spec_v0.3.docx)
 - [x] **Part 2 keeps risks:** a lower Time Ripples limit (Part 1: 60, Part 2: 55; warnings at 40 and 50), and Stranded stays.
 - [x] **Cuts:** shorter tutorial (same characters and intro), about 25% fewer words, Béxar a bit shorter, camp and San Jacinto joined into one chapter, bird puzzle and lever puzzle cut, Runaway Scrape is one scene with one challenge (Lucy and Isaac kept).
 - [x] **Kept unchanged:** the ink puzzle in Béxar and the red-cabbage tutorial puzzle.
+- [x] **Demo that gets stuck after the Alamo** only needs 2 chemistry puzzles (not 3). Decided while building the game.
 - Applied in GAME_STATE.md (design lock v3), the script, the tech docs and `tools/script_wordcount.py`.
 
 **Needs a person (from the 2 Dec changes)**

@@ -454,7 +454,7 @@ Result: the companion can only be `courier` (if Jonah left) or `will` (met at P0
 - A 🌀 answer counts as right, plus its Time Ripples.
 - Rowan sees `rowanEliminates` crossed out before try 1. (So Rowan can never reach a ✗ result; that's accepted.)
 - The science note **always** unlocks. Results go to `puzzleLog`; bonuses to later QTEs go to `qte_mods`.
-- Correct answers are spread across slots in the data (A 3, B 3, X 3). Never shuffled at runtime.
+- Correct answers are spread across slots in the data (A 2, B 3, X 2 since v3). Never shuffled at runtime.
 - **Safety rule:** the game explains concepts and safe practice. It never gives step-by-step recipes for anything dangerous (gunpowder is only discussed through the fire triangle; it's never mixed or made). Unsafe wrong answers always get a red ⚠️ line.
 - The exact words players see are in **§5c**. The tables below are the designer view.
 
@@ -830,7 +830,7 @@ Run on every build against the real content data. **Reachability is proved by pl
 6. Every QTE failure leads to a node that lets the story continue.
 7. The short path, the full path and the demo path all complete for every character, within the time budget.
 8. The story graph (`.dot` / `.svg`) is generated from the same data and attached to the build.
-9. Every full run hits at least 5 chemistry puzzles plus 1 physics moment; every short run at least 3 chemistry plus 1 physics (the demo: at least 3 chemistry and 1 physics). Every puzzle has a Science Notebook note with a "known when" label.
+9. Every full run hits at least 5 chemistry puzzles plus 1 physics moment; every short run at least 3 chemistry plus 1 physics (the demo: at least 3 chemistry and 1 physics, or 2 chemistry and 1 physics if it ends Stuck at the checkpoint, user decision 2 Dec 2026). Every puzzle has a Science Notebook note with a "known when" label.
 10. **Readability check** on all science text (§5c limits): word counts per question, answer and card, sentences of 15 words or fewer, and a Flesch-Kincaid grade of 6 or lower. Every unsafe wrong answer carries a ⚠️ line.
 11. The §6 matrix is generated from the data. Every variable is written somewhere and read somewhere.
 12. No timeout targets a character-only option, or one that causes `courier_plan=stay`, a trust loss, a Time Ripples rise or an abandonment.

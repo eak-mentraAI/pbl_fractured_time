@@ -1,0 +1,626 @@
+// The interpreter: start() and step(). Pure and deterministic (ARCHITECTURE §5).
+import type {
+  AnswerSlot,
+  Branch,
+  ChoiceNode,
+  ChoiceOption,
+  ContentPack,
+  Effect,
+  EndingId,
+  Next,
+  Puzzle,
+  RunMode,
+  StageSpec,
+  StoryNode,
+  CharacterId,
+} from '../content/schema';
+import { evaluate } from './conditions';
+import { applyEffects, raisesRipples, type StateChange } from './effects';
+import { resolveLines, substitute } from './lines';
+import { RECOVERABLE, resolveQte, type ResolvedQteSpec } from './qteRules';
+import { clone, initialRunState, type ResolvedLine, type Session } from './state';
+import { toastsFor, RIPPLE_WARNINGS } from './toasts';
+import { buildRecap, resolveEndingId, type Recap } from './endings';
+
+export type RunOptions = { timersOff: boolean; classroomMode: boolean; contentNotes: boolean };
+
+export type ResolvedOption = {
+  id: string;
+  slot: string;
+  label: string;
+  hint?: string;
+  emblem?: CharacterId;
+  ripple: boolean;
+};
+export type ResolvedPuzzle = {
+  id: string;
+  discipline: Puzzle['discipline'];
+  title: string;
+  picture: string;
+  question: string;
+  answers: { slot: AnswerSlot; text: string; ripple: boolean; eliminated: boolean }[];
+  hints: string[];
+};
+
+export type Request =
+  | { kind: 'lines'; stage: StageSpec; lines: ResolvedLine[] }
+  | { kind: 'card'; stage: StageSpec; title: string; subtitle?: string; dateLine?: string; lines: ResolvedLine[] }
+  | { kind: 'contentNote'; stage: StageSpec }
+  | { kind: 'choice'; id: string; stage: StageSpec; prompt: string; timerMs: number | null; options: ResolvedOption[] }
+  | { kind: 'prompt'; id: string; stage: StageSpec; prompt: string; yesLabel: string; noLabel: string }
+  | { kind: 'scienceCue'; stage: StageSpec; discipline: Puzzle['discipline'] }
+  | {
+      kind: 'science';
+      stage: StageSpec;
+      puzzle: ResolvedPuzzle;
+      attempt: 1 | 2;
+      hintsShown: number;
+      feedback?: { slot: string; why?: string; warn?: string };
+    }
+  | {
+      kind: 'scienceResult';
+      stage: StageSpec;
+      puzzleId: string;
+      result: 'correct' | 'ripple' | 'wrong';
+      star: boolean;
+      chosen: string;
+      correctSlot: string;
+      explain?: string;
+      warn?: string;
+      noteWord: string;
+      noteCard: string;
+      known: string;
+      tryAtHome?: string;
+      practice: boolean;
+    }
+  | { kind: 'qte'; stage: StageSpec; spec: ResolvedQteSpec; prompt: string }
+  | { kind: 'offerRecovery'; qteId: string }
+  | { kind: 'notice'; text: string; from: 'LAB' }
+  | { kind: 'ending'; ending: EndingId; recap: Recap }
+  | { kind: 'end' };
+
+export type Event =
+  | { type: 'advanced' }
+  | { type: 'chose'; optionId: string; timedOut: boolean; atMs: number }
+  | { type: 'answeredPrompt'; yes: boolean }
+  | { type: 'opened' }
+  | { type: 'hintRequested' }
+  | { type: 'answered'; answerId: AnswerSlot }
+  | { type: 'qteResult'; success: boolean }
+  | { type: 'recoveryAnswer'; use: boolean };
+
+export type StepResult = {
+  session: Session;
+  request: Request;
+  changes: StateChange[];
+  toasts: string[];
+  saveHere: boolean;
+};
+
+const LAB_BOOST_NOTICE = 'The lab is boosting the signal. Go again!';
+
+// ---------------------------------------------------------------- public API
+
+export function newSession(pack: ContentPack, character: CharacterId, mode: RunMode, skipTutorial = false): Session {
+  const start = mode === 'demo' ? pack.startNode.demo : skipTutorial ? pack.startNode.fullSkipTutorial : pack.startNode.full;
+  return {
+    state: initialRunState(character, mode, pack.characters[character].extraRecoveries),
+    nodeId: start,
+    phase: { p: 'enter' },
+    skipHard: false,
+    labBoostUsed: false,
+    noticesShown: [],
+    pendingNotices: [],
+    logs: { choiceLog: [], qteLog: [], puzzleLog: [], visitedNodes: [] },
+  };
+}
+
+export function start(pack: ContentPack, character: CharacterId, mode: RunMode, opts: RunOptions, skipTutorial = false): StepResult {
+  const s = newSession(pack, character, mode, skipTutorial);
+  const changes: StateChange[] = [];
+  enter(pack, s, opts, changes);
+  return finish(pack, s, opts, changes, true);
+}
+
+/** Rebuild the current request from a saved session (resume after reload). */
+export function resume(pack: ContentPack, saved: Session, opts: RunOptions): StepResult {
+  const s = clone(saved);
+  // A QTE restarts from its beginning after a reload; everything else resumes exactly.
+  return { session: s, request: derive(pack, s, opts), changes: [], toasts: [], saveHere: false };
+}
+
+export function step(pack: ContentPack, session: Session, ev: Event, opts: RunOptions): StepResult {
+  const s = clone(session);
+  const changes: StateChange[] = [];
+  let save = false;
+
+  if (s.pendingNotices.length) {
+    if (ev.type !== 'advanced') throw new Error(`Expected advanced for notice, got ${ev.type}`);
+    s.pendingNotices.shift();
+    return finish(pack, s, opts, changes, false);
+  }
+
+  const node = getNode(pack, s.nodeId);
+  const ph = s.phase;
+  const bad = () => new Error(`Event ${ev.type} does not fit ${node.kind}/${ph.p} at ${node.id}`);
+
+  switch (ph.p) {
+    case 'leadIn': {
+      if (ev.type !== 'advanced') throw bad();
+      if (node.kind === 'choice') s.phase = { p: 'body' };
+      else if (node.kind === 'qte') {
+        startQte(pack, s, node, opts, changes);
+        if (s.phase.p === 'enter') enter(pack, s, opts, changes);
+      }
+      else if (node.kind === 'science') s.phase = { p: 'cue' };
+      else throw bad();
+      break;
+    }
+    case 'after': {
+      if (ev.type !== 'advanced') throw bad();
+      const to = s.after!.to;
+      s.after = undefined;
+      goto(pack, s, to, opts, changes);
+      save = true;
+      break;
+    }
+    case 'body': {
+      if (node.kind === 'scene' || node.kind === 'card') {
+        if (ev.type !== 'advanced') throw bad();
+        goto(pack, s, nextOf(node.next, s), opts, changes);
+        save = true;
+      } else if (node.kind === 'contentNote') {
+        if (ev.type !== 'answeredPrompt') throw bad();
+        s.skipHard = !ev.yes;
+        goto(pack, s, nextOf(node.next, s), opts, changes);
+        save = true;
+      } else if (node.kind === 'choice') {
+        if (ev.type !== 'chose') throw bad();
+        const opt = pickOption(pack, s, node, ev.optionId, ev.timedOut);
+        s.logs.choiceLog.push({ choiceId: node.id, optionId: opt.id, timedOut: ev.timedOut, atMs: ev.atMs });
+        applyEffects(opt.effects, s, changes);
+        afterBranch(pack, s, { effects: [], lines: opt.lines, to: opt.to }, opts, changes);
+        save = true;
+      } else if (node.kind === 'prompt') {
+        if (ev.type !== 'answeredPrompt') throw bad();
+        s.logs.choiceLog.push({ choiceId: node.id, optionId: `${node.id}_${ev.yes ? 'yes' : 'no'}`, timedOut: false, atMs: 0 });
+        const br = ev.yes ? node.yes : node.no;
+        applyEffects(br.effects, s, changes);
+        afterBranch(pack, s, br, opts, changes);
+        save = true;
+      } else if (node.kind === 'ending') {
+        if (ev.type !== 'advanced') throw bad();
+        s.phase = { p: 'body' };
+        s.nodeId = '__END__';
+      } else throw bad();
+      break;
+    }
+    case 'cue': {
+      if (ev.type !== 'opened' || node.kind !== 'science') throw bad();
+      const pz = pack.puzzles[node.puzzleId];
+      s.interaction = {
+        kind: 'puzzle',
+        attempt: 1,
+        hintsShown: 0,
+        eliminated: s.state.character_id === 'rowan' ? [pz.rowanEliminates] : [],
+        answers: [],
+      };
+      s.phase = { p: 'puzzle' };
+      save = true;
+      break;
+    }
+    case 'puzzle': {
+      if (node.kind !== 'science') throw bad();
+      const it = s.interaction!;
+      const pz = pack.puzzles[node.puzzleId];
+      if (ev.type === 'hintRequested') {
+        it.hintsShown = Math.min(2, it.hintsShown + 1);
+        save = true;
+        break;
+      }
+      if (ev.type !== 'answered') throw bad();
+      if (it.eliminated.includes(ev.answerId) || it.answers.includes(ev.answerId)) throw new Error('Answer not available');
+      it.answers.push(ev.answerId);
+      const verdict = pz.answers[ev.answerId].verdict;
+      if (verdict === 'wrong' && it.attempt === 1) {
+        it.attempt = 2;
+        it.feedback = ev.answerId;
+        it.hintsShown = Math.max(it.hintsShown, 1); // the "here's why" line comes with Hint 1
+        save = true;
+        break;
+      }
+      resolvePuzzle(pack, s, pz, verdict, changes);
+      s.phase = { p: 'puzzleDone', result: verdict };
+      save = true;
+      break;
+    }
+    case 'puzzleDone': {
+      if (ev.type !== 'advanced' || node.kind !== 'science') throw bad();
+      const r = ph.result;
+      const br = r === 'correct' ? node.onCorrect : r === 'ripple' ? (node.onRipple ?? node.onCorrect) : node.onWrong;
+      s.interaction = undefined;
+      applyEffects(br.effects, s, changes);
+      afterBranch(pack, s, br, opts, changes);
+      save = true;
+      break;
+    }
+    case 'qte': {
+      if (ev.type !== 'qteResult' || node.kind !== 'qte') throw bad();
+      qteResult(pack, s, node, ev.success, opts, changes);
+      save = true;
+      break;
+    }
+    case 'offerRecovery': {
+      if (ev.type !== 'recoveryAnswer' || node.kind !== 'qte') throw bad();
+      s.logs.choiceLog.push({ choiceId: `${node.qteId}_recovery`, optionId: ev.use ? 'use' : 'decline', timedOut: false, atMs: 0 });
+      if (ev.use) {
+        applyEffects([{ add: 'recoveries_left', by: -1 }], s, changes);
+        s.phase = { p: 'qte', attempt: ph.attempt + 1, usedRecovery: true, usedLabBoost: false };
+      } else {
+        logQte(s, node.qteId, ph.attempt, 'fail', false, false);
+        applyEffects(node.onFail.effects, s, changes);
+        afterBranch(pack, s, node.onFail, opts, changes);
+      }
+      save = true;
+      break;
+    }
+    default:
+      throw bad();
+  }
+  return finish(pack, s, opts, changes, save);
+}
+
+// ---------------------------------------------------------------- internals
+
+export function getNode(pack: ContentPack, id: string): StoryNode {
+  const n = pack.nodes[id];
+  if (!n) throw new Error(`Unknown node ${id}`);
+  return n;
+}
+
+export function nextOf(next: Next, s: Session): string {
+  if (typeof next === 'string') return next;
+  for (const n of next) if (evaluate(n.when, s)) return n.to;
+  throw new Error('No matching next');
+}
+
+function finish(pack: ContentPack, s: Session, opts: RunOptions, changes: StateChange[], save: boolean): StepResult {
+  // Ripple warnings: first time Time Ripples reach each threshold (GAME_STATE §4).
+  for (const w of RIPPLE_WARNINGS) {
+    if (s.state.timeline_risk >= w.at && !s.noticesShown.includes(`ripple${w.at}`) && s.state.ending === 'unset') {
+      s.noticesShown.push(`ripple${w.at}`);
+      s.pendingNotices.push(w.text);
+    }
+  }
+  const request = derive(pack, s, opts);
+  return { session: s, request, changes, toasts: toastsFor(changes), saveHere: save && request.kind !== 'end' };
+}
+
+function goto(pack: ContentPack, s: Session, to: string, opts: RunOptions, changes: StateChange[]): void {
+  s.nodeId = to;
+  s.phase = { p: 'enter' };
+  enter(pack, s, opts, changes);
+}
+
+/** Enter the current node; run resolve nodes and skip empty ones until something needs the shell. */
+function enter(pack: ContentPack, s: Session, opts: RunOptions, changes: StateChange[]): void {
+  for (let guard = 0; guard < 500; guard++) {
+    const node = getNode(pack, s.nodeId);
+    s.logs.visitedNodes.push(node.id);
+    switch (node.kind) {
+      case 'resolve':
+        runResolve(pack, s, node.compute, changes);
+        s.nodeId = nextOf(node.next, s);
+        continue;
+      case 'scene':
+        applyEffects(node.onEnter, s, changes);
+        if (resolveLines(pack, s, node.lines).length === 0) {
+          s.nodeId = nextOf(node.next, s);
+          continue;
+        }
+        s.phase = { p: 'body' };
+        return;
+      case 'card':
+        applyEffects(node.onEnter, s, changes);
+        s.phase = { p: 'body' };
+        return;
+      case 'contentNote':
+        if (!opts.contentNotes) {
+          s.skipHard = false;
+          s.nodeId = nextOf(node.next, s);
+          continue;
+        }
+        s.phase = { p: 'body' };
+        return;
+      case 'prompt':
+        if (!evaluate(node.when, s)) {
+          s.nodeId = nextOf(node.skipTo, s);
+          continue;
+        }
+        s.phase = { p: 'body' };
+        return;
+      case 'choice':
+        s.phase = resolveLines(pack, s, node.leadIn).length ? { p: 'leadIn' } : { p: 'body' };
+        return;
+      case 'science':
+        s.phase = resolveLines(pack, s, node.leadIn).length ? { p: 'leadIn' } : { p: 'cue' };
+        return;
+      case 'qte':
+        if (resolveLines(pack, s, node.leadIn).length) {
+          s.phase = { p: 'leadIn' };
+          return;
+        }
+        startQte(pack, s, node, opts, changes);
+        if (s.phase.p === 'enter') continue; // auto-resolved (Classroom S_EXTRACT) and moved on
+        return;
+      case 'ending':
+        s.phase = { p: 'body' };
+        return;
+    }
+  }
+  throw new Error('Too many automatic nodes in a row');
+}
+
+function startQte(pack: ContentPack, s: Session, node: Extract<StoryNode, { kind: 'qte' }>, opts: RunOptions, changes: StateChange[]): void {
+  if (node.qteId === 'S_EXTRACT' && opts.classroomMode) {
+    logQte(s, node.qteId, 1, 'success', false, false);
+    applyEffects(node.onSuccess.effects, s, changes);
+    afterBranch(pack, s, node.onSuccess, opts, changes, true);
+    return;
+  }
+  s.phase = { p: 'qte', attempt: 1, usedRecovery: false, usedLabBoost: false };
+}
+
+function qteResult(pack: ContentPack, s: Session, node: Extract<StoryNode, { kind: 'qte' }>, success: boolean, opts: RunOptions, changes: StateChange[]): void {
+  const ph = s.phase as Extract<Session['phase'], { p: 'qte' }>;
+  const spec = pack.qtes[node.qteId];
+  if (spec.category === 'practice') success = true; // the tutorial practice can't fail
+  if (success) {
+    logQte(s, node.qteId, ph.attempt, 'success', ph.usedRecovery, ph.usedLabBoost);
+    applyEffects(node.onSuccess.effects, s, changes);
+    afterBranch(pack, s, node.onSuccess, opts, changes);
+    return;
+  }
+  if (node.qteId === 'S_EXTRACT') {
+    const d = ph.difficulty ?? resolveQte(pack, s, 'S_EXTRACT', ph.attempt).difficulty!;
+    if (s.state.device_integrity >= 40 && !s.labBoostUsed) {
+      s.labBoostUsed = true;
+      s.pendingNotices.push(LAB_BOOST_NOTICE);
+      s.phase = { p: 'qte', attempt: ph.attempt + 1, difficulty: 1, usedRecovery: false, usedLabBoost: true };
+      return;
+    }
+    if (s.state.recoveries_left >= 1) {
+      applyEffects([{ add: 'recoveries_left', by: -1 }], s, changes);
+      s.phase = { p: 'qte', attempt: ph.attempt + 1, difficulty: Math.max(1, d - 1), usedRecovery: true, usedLabBoost: false };
+      return;
+    }
+    logQte(s, node.qteId, ph.attempt, 'fail', ph.usedRecovery, ph.usedLabBoost);
+    applyEffects(node.onFail.effects, s, changes);
+    afterBranch(pack, s, node.onFail, opts, changes);
+    return;
+  }
+  if (RECOVERABLE.includes(spec.category) && s.state.recoveries_left >= 1) {
+    s.phase = { p: 'offerRecovery', attempt: ph.attempt };
+    return;
+  }
+  logQte(s, node.qteId, ph.attempt, 'fail', ph.usedRecovery, false);
+  applyEffects(node.onFail.effects, s, changes);
+  afterBranch(pack, s, node.onFail, opts, changes);
+}
+
+function logQte(s: Session, id: string, attempt: number, result: 'success' | 'fail', usedRecovery: boolean, usedLabBoost: boolean) {
+  s.logs.qteLog.push({ qteId: id as never, attempt, result, usedRecovery, usedLabBoost });
+}
+
+function afterBranch(pack: ContentPack, s: Session, br: Branch, opts: RunOptions, changes: StateChange[], fromEnter = false): void {
+  const to = nextOf(br.to, s);
+  const lines = resolveLines(pack, s, br.lines);
+  if (lines.length) {
+    s.after = { lines, to };
+    s.phase = { p: 'after', lines: lines.length };
+    return;
+  }
+  if (fromEnter) {
+    s.nodeId = to;
+    s.phase = { p: 'enter' };
+    return;
+  }
+  goto(pack, s, to, opts, changes);
+}
+
+function pickOption(pack: ContentPack, s: Session, node: ChoiceNode, optionId: string, timedOut: boolean): ChoiceOption {
+  if (timedOut) {
+    const o = node.options.find((x) => x.id === node.timeoutOptionId);
+    if (!o) throw new Error(`Timeout option ${node.timeoutOptionId} missing`);
+    return o;
+  }
+  const visible = visibleOptions(s, node);
+  const o = visible.find((x) => x.id === optionId);
+  if (!o) throw new Error(`Option ${optionId} not available at ${node.id}`);
+  return o;
+}
+
+/** One option per slot: the first whose showWhen passes (character variants come first in data). */
+export function visibleOptions(s: Session, node: ChoiceNode): ChoiceOption[] {
+  const out: ChoiceOption[] = [];
+  for (const slot of ['A', 'B', 'X', 'Y'] as const) {
+    const o = node.options.find((x) => x.slot === slot && !x.hidden && evaluate(x.showWhen, s));
+    if (o) out.push(o);
+  }
+  return out;
+}
+
+function resolvePuzzle(pack: ContentPack, s: Session, pz: Puzzle, verdict: 'correct' | 'ripple' | 'wrong', changes: StateChange[]): void {
+  const it = s.interaction!;
+  const me = s.state.character_id;
+  const firstTry = it.answers.length === 1 || (me === 'ellis' && verdict !== 'wrong');
+  let bonusApplied = false;
+  const eff: Effect[] = [];
+  if (verdict === 'wrong') eff.push(...pz.wrongEffects);
+  else {
+    eff.push(...pz.correctEffects);
+    if (verdict === 'ripple') eff.push(...(pz.rippleExtra ?? []));
+    const b = pz.bonus?.[me];
+    if (firstTry && b) {
+      eff.push(...b);
+      bonusApplied = true;
+    }
+  }
+  eff.push({ unlock: 'note', id: pz.note });
+  applyEffects(eff, s, changes);
+  s.logs.puzzleLog.push({
+    puzzleId: pz.id,
+    answers: [...it.answers],
+    hintsShown: it.hintsShown,
+    result: verdict,
+    firstTry: verdict !== 'wrong' && firstTry,
+    bonusApplied,
+  });
+}
+
+function runResolve(pack: ContentPack, s: Session, id: string, changes: StateChange[]): void {
+  const st = s.state;
+  const set = (k: string, to: unknown) => applyEffects([{ set: k, to }], s, changes);
+  switch (id) {
+    case 'shelter':
+      set('shelter_available', st.family_trust >= 1);
+      break;
+    case 'courier_fate': {
+      const esc = [...s.logs.qteLog].reverse().find((e) => e.qteId === 'C3_ESCAPE');
+      const ok = esc?.result === 'success';
+      const fate =
+        st.courier_plan === 'stay' ? 'lost' : st.courier_plan === 'leave_together' ? (ok ? 'safe' : 'injured') : 'safe';
+      set('courier_fate', fate);
+      break;
+    }
+    case 'companion':
+      if (st.companion === 'none') {
+        const c = st.courier_fate === 'safe' || st.courier_fate === 'injured' ? 'courier' : st.family_trust >= 1 ? 'tomas' : 'will';
+        set('companion', c);
+      }
+      break;
+    case 'return_window':
+      set('return_window', true);
+      break;
+    case 'demo_snapshot':
+      set('device_integrity', Math.max(st.device_integrity, 40));
+      for (const r of ['bexar', 'declaration', 'slavery_in_texas', 'runaway_scrape', 'goliad'])
+        applyEffects([{ unlock: 'record', id: r }], s, changes);
+      break;
+    case 'checkpoint':
+      if (st.ending === 'unset' && st.timeline_risk >= 60) set('ending', 'stuck');
+      break;
+    case 'c5_ripple_check':
+      if (st.ending === 'unset' && st.timeline_risk >= 55) set('ending', 'stuck');
+      break;
+    case 'ending':
+      if (st.ending === 'unset') set('ending', resolveEndingId(s));
+      break;
+    default:
+      throw new Error(`Unknown resolve ${id}`);
+  }
+}
+
+/** The request for the session's current position. Pure function of the session. */
+export function derive(pack: ContentPack, s: Session, opts: RunOptions): Request {
+  if (s.nodeId === '__END__') return { kind: 'end' };
+  if (s.pendingNotices.length) return { kind: 'notice', text: s.pendingNotices[0]!, from: 'LAB' };
+  const node = getNode(pack, s.nodeId);
+  const ph = s.phase;
+  const stage = 'stage' in node ? node.stage : { bg: 'u01_paper' };
+  if (ph.p === 'after') return { kind: 'lines', stage, lines: s.after!.lines };
+  if (ph.p === 'leadIn' && 'leadIn' in node) return { kind: 'lines', stage, lines: resolveLines(pack, s, node.leadIn) };
+  switch (node.kind) {
+    case 'scene':
+      return { kind: 'lines', stage, lines: resolveLines(pack, s, node.lines) };
+    case 'card':
+      return {
+        kind: 'card',
+        stage,
+        title: substitute(pack, s, node.title),
+        subtitle: node.subtitle,
+        dateLine: node.dateLine,
+        lines: resolveLines(pack, s, node.body),
+      };
+    case 'contentNote':
+      return { kind: 'contentNote', stage };
+    case 'choice':
+      return {
+        kind: 'choice',
+        id: node.id,
+        stage,
+        prompt: substitute(pack, s, node.prompt),
+        timerMs: opts.timersOff ? null : node.timerMs,
+        options: visibleOptions(s, node).map((o) => ({
+          id: o.id,
+          slot: o.slot,
+          label: substitute(pack, s, o.label),
+          hint: o.hint,
+          emblem: o.emblem,
+          ripple: raisesRipples(o.effects),
+        })),
+      };
+    case 'prompt':
+      return { kind: 'prompt', id: node.id, stage, prompt: node.prompt, yesLabel: node.yesLabel, noLabel: node.noLabel };
+    case 'science': {
+      const pz = pack.puzzles[node.puzzleId];
+      if (ph.p === 'cue') return { kind: 'scienceCue', stage, discipline: pz.discipline };
+      const it = s.interaction!;
+      const resolved: ResolvedPuzzle = {
+        id: pz.id,
+        discipline: pz.discipline,
+        title: pz.title,
+        picture: pz.picture,
+        question: pz.question,
+        answers: (['A', 'B', 'X'] as const).map((slot) => ({
+          slot,
+          text: pz.answers[slot].text,
+          ripple: pz.answers[slot].verdict === 'ripple',
+          eliminated: it?.eliminated.includes(slot) || it?.answers.includes(slot) || false,
+        })),
+        hints: pz.hints.slice(0, it?.hintsShown ?? 0),
+      };
+      if (ph.p === 'puzzleDone') {
+        const last = s.logs.puzzleLog[s.logs.puzzleLog.length - 1]!;
+        const chosen = last.answers[last.answers.length - 1]!;
+        const correctSlot = (['A', 'B', 'X'] as const).find((k) => pz.answers[k].verdict === 'correct')!;
+        const a = pz.answers[chosen as AnswerSlot];
+        return {
+          kind: 'scienceResult',
+          stage,
+          puzzleId: pz.id,
+          result: ph.result,
+          star: last.firstTry,
+          chosen,
+          correctSlot,
+          explain: ph.result === 'correct' ? undefined : a.why,
+          warn: a.warn,
+          noteWord: pz.noteWord,
+          noteCard: pz.noteCard,
+          known: pz.known,
+          tryAtHome: pz.tryAtHome,
+          practice: !!pz.practice,
+        };
+      }
+      const fb = it.feedback ? pz.answers[it.feedback as AnswerSlot] : undefined;
+      return {
+        kind: 'science',
+        stage,
+        puzzle: resolved,
+        attempt: it.attempt,
+        hintsShown: it.hintsShown,
+        feedback: fb && it.feedback ? { slot: it.feedback, why: fb.why, warn: fb.warn } : undefined,
+      };
+    }
+    case 'qte': {
+      if (ph.p === 'offerRecovery') return { kind: 'offerRecovery', qteId: node.qteId };
+      const q = ph as Extract<Session['phase'], { p: 'qte' }>;
+      const spec = resolveQte(pack, s, node.qteId, q.attempt, q.difficulty);
+      return { kind: 'qte', stage, spec, prompt: node.prompt };
+    }
+    case 'ending':
+      return { kind: 'ending', ending: s.state.ending as EndingId, recap: buildRecap(pack, s) };
+    case 'resolve':
+      throw new Error('resolve nodes never reach the shell');
+  }
+}
