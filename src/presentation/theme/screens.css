@@ -517,6 +517,96 @@
   color: var(--ink-soft);
 }
 
+/* ---------- D22: the secret journal page ---------- */
+.secret-panel {
+  width: min(64rem, 96vw);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.secret-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.secret-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.4rem;
+  align-items: center;
+}
+.secret-sketch {
+  position: relative;
+  margin: 0.6rem;
+  padding: 0.6rem;
+  background: #fbf6e8;
+  box-shadow: var(--shadow);
+  transform: rotate(-2.5deg);
+}
+.secret-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Leave room for the heading and the Continue button on shorter screens. */
+  max-height: calc(100dvh - 14rem);
+  object-fit: contain;
+}
+/* Strips of tape holding the sketch on the page. */
+.tape {
+  position: absolute;
+  width: 6.5rem;
+  height: 1.7rem;
+  background: rgba(233, 220, 180, 0.85);
+  box-shadow: 0 1px 2px rgba(60, 40, 20, 0.25);
+}
+.tape-a {
+  top: -0.7rem;
+  left: -1.4rem;
+  transform: rotate(-35deg);
+}
+.tape-b {
+  bottom: -0.7rem;
+  right: -1.4rem;
+  transform: rotate(-35deg);
+}
+.secret-words {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.secret-quote {
+  font-style: italic;
+  color: var(--accent);
+}
+.secret-by {
+  color: var(--ink-soft);
+  font-size: var(--fs-small);
+}
+.secret-badge {
+  font-weight: 700;
+}
+.secret-stars {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.secret-hint {
+  text-align: center;
+  font-style: italic;
+  color: var(--accent);
+}
+.archive-secret {
+  border: 2px dashed var(--paper-edge);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 0.8rem;
+}
+.archive-secret .secret-page {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Scrolling columns: children keep their full height and the column scrolls, instead of
    squeezing a button below its text (seen on the New Journey buttons on short screens). */
 .title-menu > *,
@@ -771,6 +861,33 @@
   }
   .mode-panel > .menu-btn.ghost {
     justify-self: center;
+  }
+
+  /* secret page: sketch and words side by side, smaller */
+  .secret-panel {
+    gap: 0.45rem;
+    padding: 0.6rem 0.9rem;
+  }
+  .secret-page {
+    gap: 0.8rem;
+  }
+  .secret-sketch {
+    margin: 0.4rem;
+    padding: 0.35rem;
+  }
+  .secret-art {
+    max-height: calc(100dvh - 12rem);
+  }
+  .secret-head .recap-heading {
+    margin: 0;
+  }
+  .secret-words {
+    gap: 0.3rem;
+    line-height: 1.3;
+  }
+  .tape {
+    width: 4rem;
+    height: 1.1rem;
   }
 
   /* select: one slim header line, then the three girls with their names under them */

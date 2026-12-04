@@ -447,6 +447,11 @@ export class Director implements UiActions {
         p = { ...p, endingsSeen: [...p.endingsSeen, key].sort() };
         changed = true;
       }
+      const ch = s.state.character_id;
+      if (req.recap.secretPage && !(p.secretPageSeen ?? []).includes(ch)) {
+        p = { ...p, secretPageSeen: [...(p.secretPageSeen ?? []), ch].sort() };
+        changed = true;
+      }
       this.d.audio.loop(`music.ending_${req.ending}`);
     }
     if (changed) this.setProfile(p);

@@ -30,7 +30,25 @@ export type Recap = {
   science: string[];
   counts: { records: number; notes: number };
   buttons: ('home' | 'replaySanJacinto')[];
+  /** D22: the secret journal page is shown before the recap. */
+  secretPage: boolean;
+  /** D22: players who didn't earn the page get a hint. */
+  secretHint: boolean;
+  stars: number;
 };
+
+/** First-try ⭐s this run: each puzzle counts once; the tutorial practice puzzle and 🌀 answers don't count. */
+export function starCount(s: Session): number {
+  return new Set(
+    s.logs.puzzleLog.filter((p) => p.firstTry && p.result === 'correct' && p.puzzleId !== 'CHEM_INDICATOR').map((p) => p.puzzleId),
+  ).size;
+}
+
+/** D22: a good Part 2 ending (Observer or Protector) with enough ⭐s earns the secret page. */
+export function earnsSecretPage(pack: ContentPack, s: Session): boolean {
+  const e = s.state.ending;
+  return (e === 'observer' || e === 'protector') && starCount(s) >= pack.secretPage.starsNeeded;
+}
 
 const PUZZLE_LINES: Record<string, string> = {
   CHEM_POWDER: 'Dried wet gunpowder safely in the sun (fire triangle) ⭐',
@@ -150,5 +168,8 @@ export function buildRecap(pack: ContentPack, s: Session): Recap {
     science,
     counts: { records: st.historical_records.length, notes: st.science_notes.length },
     buttons: endingButtons(ending),
+    secretPage: earnsSecretPage(pack, s),
+    secretHint: !earnsSecretPage(pack, s),
+    stars: starCount(s),
   };
 }

@@ -3,6 +3,7 @@ import { characters } from './characters';
 import { records } from './journal';
 import { qtes } from './qte';
 import { puzzles } from './science';
+import { secretPage } from './secret';
 import type { ContentPack, StoryNode } from './schema';
 import { nodes as tutorial } from './chapters/00_tutorial';
 import { nodes as fracture } from './chapters/01_fracture';
@@ -43,7 +44,7 @@ export function buildPack(): ContentPack {
     if (map[n.id]) throw new Error(`Duplicate node id ${n.id}`);
     map[n.id] = n;
   }
-  const body = { nodes: map, puzzles, qtes, records };
+  const body = { nodes: map, puzzles, qtes, records, secretPage };
   return {
     nodes: map,
     order: all.map((n) => n.id),
@@ -53,6 +54,7 @@ export function buildPack(): ContentPack {
     qtes,
     characters,
     records,
+    secretPage,
     contentVersion: hash(JSON.stringify(body)),
   };
 }

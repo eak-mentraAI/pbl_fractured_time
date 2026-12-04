@@ -2,12 +2,13 @@
 // Shows the current run when one is loaded, plus progress across runs from the profile.
 import { useState } from 'preact/hooks';
 import type { Session } from '../../core/state';
-import type { ContentPack, Line, PuzzleId, StoryNode } from '../../content/schema';
+import type { CharacterId, ContentPack, Line, PuzzleId, StoryNode } from '../../content/schema';
 import { Star } from './common';
 import { Modal } from './Overlays';
 import type { UiActions, UiModel } from './model';
 import { leadIn } from './present';
-import { ARCHIVE, HISTORY_GLOSSARY, NOTEBOOK, PEOPLE, SYSTEM, TITLE, trustWord } from './text';
+import { SecretPageView } from './Recap';
+import { ARCHIVE, HISTORY_GLOSSARY, NOTEBOOK, PEOPLE, SECRET, SYSTEM, TITLE, trustWord } from './text';
 
 type Tab = 'people' | 'archive' | 'notebook' | 'glossary';
 const TABS: { id: Tab; label: string }[] = [
@@ -156,9 +157,19 @@ function Archive({ m, pack }: { m: UiModel; pack: ContentPack }) {
   const have = new Set(s ? s.state.historical_records : m.profile.recordsSeen);
   const ever = new Set(m.profile.recordsSeen);
   const isRowan = (s?.state.character_id ?? m.character) === 'rowan';
+  // D22: the secret page stays in the journal once earned (sketched by this girl if she earned it).
+  const earned = (m.profile.secretPageSeen ?? []) as CharacterId[];
+  const me = (s?.state.character_id ?? m.character) as CharacterId | undefined;
+  const secretBy = me && earned.includes(me) ? me : earned[0];
   return (
     <div class="archive">
       <h3 data-testid="archive-count">{ARCHIVE.heading(have.size)}</h3>
+      {secretBy && (
+        <section class="archive-secret" data-testid="archive-secret">
+          <h4>{SECRET.journal}</h4>
+          <SecretPageView pack={pack} name={pack.characters[secretBy].name} />
+        </section>
+      )}
       {s && <p class="progress">Found in any journey: {new Set([...ever, ...have]).size} / 11</p>}
       <p class="key">{ARCHIVE.key}</p>
       {Object.values(pack.records).map((r) => {

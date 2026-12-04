@@ -256,6 +256,20 @@ NARRATION: "Stranded," she says, "is just a puzzle with a long timer."
 
 ---
 
+## ⭐ SECRET PAGE · "A Night Without Running" *(user decision D22)*
+
+Shown after an Observer or Protector ending when the player has 4+ first-try ⭐s, before the recap. No scene, just one journal page:
+
+- **Picture:** the owner's campfire drawing, taped into the journal as a sketch (her own style, on purpose).
+- **Title:** A Night Without Running
+- **Quote:** "I'll remember this. Not the battle. This."
+- **Under it:** Sketched by [name], the night nobody was running.
+- **History fact:** The Runaway Scrape lasted from March to late April 1836. When news of San Jacinto spread, families began to head home.
+- **Badge:** 🏅 Master Historian · [n] ⭐ first-try science answers
+- **Button:** Continue → the recap.
+
+Everyone else's recap gets the hint: *There's a secret ending… earn more ⭐s and see Part 2 through.*
+
 ## RECAP SCREEN
 
 **Heading:** YOUR JOURNEY

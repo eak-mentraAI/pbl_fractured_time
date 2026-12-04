@@ -97,3 +97,55 @@ describe('D21: 🌀 shows after a ripple choice, not on the button', () => {
     expect(rises).toBeGreaterThanOrEqual(7);
   });
 });
+
+describe('D22: the secret journal page', async () => {
+  const { pack } = await import('../../src/content/index');
+  const recapOf = (r: ReturnType<typeof play>) => {
+    const e = [...r.trail].reverse().find((q) => q.kind === 'ending');
+    return e?.kind === 'ending' ? e.recap : null;
+  };
+  const right = (id: string) => (['A', 'B', 'X'] as const).find((k) => pack.puzzles[id as keyof typeof pack.puzzles].answers[k].verdict === 'correct')!;
+  const wrong = (id: string) => (['A', 'B', 'X'] as const).find((k) => pack.puzzles[id as keyof typeof pack.puzzles].answers[k].verdict === 'wrong')!;
+  // Miss the first try on some puzzles: a wrong answer, then the right one.
+  const miss = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, [wrong(id), right(id)]]));
+
+  it.each(['rowan', 'morgan', 'ellis'] as const)('%s earns it with every first try right and a good Part 2 ending', (c) => {
+    const r = play(c, 'full', { choices: { CHECKPOINT: 'CHECKPOINT_B' } });
+    const recap = recapOf(r)!;
+    expect(['observer', 'protector']).toContain(recap.ending);
+    expect(recap.stars).toBeGreaterThanOrEqual(pack.secretPage.starsNeeded);
+    expect(recap.secretPage).toBe(true);
+    expect(recap.secretHint).toBe(false);
+  });
+
+  it('needs 4 stars: missing first tries takes it away and shows the hint', () => {
+    const four = recapOf(play('morgan', 'full', { choices: { CHECKPOINT: 'CHECKPOINT_B' }, answers: miss('CHEM_POWDER', 'CHEM_INK') }))!;
+    const three = recapOf(play('morgan', 'full', { choices: { CHECKPOINT: 'CHECKPOINT_B' }, answers: miss('CHEM_POWDER', 'CHEM_INK', 'CHEM_WATER') }))!;
+    expect(four.stars).toBe(4);
+    expect(four.secretPage).toBe(true);
+    expect(three.stars).toBe(3);
+    expect(three.secretPage).toBe(false);
+    expect(three.secretHint).toBe(true);
+  });
+
+  it('the 🌀 bandage answer and the practice puzzle give no star', () => {
+    const r = recapOf(play('morgan', 'full', { choices: { CHECKPOINT: 'CHECKPOINT_B' }, answers: { CHEM_WOUNDS: ['B'] } }))!;
+    const all = recapOf(play('morgan', 'full', { choices: { CHECKPOINT: 'CHECKPOINT_B' } }))!;
+    expect(r.stars).toBe(all.stars - 1);
+  });
+
+  it('Part 1 only (End here) never earns it, but shows the hint', () => {
+    const recap = recapOf(play('rowan', 'full', { choices: { CHECKPOINT: 'CHECKPOINT_A' } }))!;
+    expect(recap.ending).toBe('home_early');
+    expect(recap.secretPage).toBe(false);
+    expect(recap.secretHint).toBe(true);
+  });
+
+  it('the demo follows the same rule: every first try right earns it, one miss shows the hint', () => {
+    const all = recapOf(play('morgan', 'demo', {}))!;
+    expect(all.secretPage).toBe(true);
+    const one = recapOf(play('morgan', 'demo', { answers: miss('CHEM_BATTERY') }))!;
+    expect(one.stars).toBe(all.stars - 1);
+    expect(one.secretPage).toBe(all.stars - 1 >= pack.secretPage.starsNeeded);
+  });
+});

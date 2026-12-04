@@ -9,6 +9,7 @@ import { characters } from '../../src/content/characters';
 import { puzzles } from '../../src/content/science';
 import { qtes } from '../../src/content/qte';
 import { records } from '../../src/content/journal';
+import { secretPage } from '../../src/content/secret';
 import type { ContentPack, StoryNode } from '../../src/content/schema';
 import { pack } from '../../src/content/index';
 import { ls, n, add, set, is } from '../../src/content/dsl';
@@ -61,6 +62,7 @@ function fixture(): ContentPack {
     qtes,
     characters,
     records,
+    secretPage,
     contentVersion: 'test',
   };
 }

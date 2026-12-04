@@ -315,6 +315,21 @@ export type ArchiveRecord = {
   rowanOnly?: boolean;
 };
 
+/**
+ * The secret journal page (user decision D22, 4 Dec 2026): earned with enough first-try ⭐s and a
+ * good Part 2 ending. The picture is the owner's own drawing, shown as a sketch taped into the journal.
+ */
+export type SecretPage = {
+  starsNeeded: number;
+  art: AssetId;
+  title: string;
+  quote: string;
+  fact: string;
+  badge: string;
+  /** Shown on the ending screen to players who didn't earn it. */
+  hint: string;
+};
+
 export type ContentPack = {
   nodes: Record<string, StoryNode>;
   order: string[]; // authoring order (for graph and export)
@@ -324,5 +339,6 @@ export type ContentPack = {
   qtes: Record<QteId, QteSpec>;
   characters: Record<CharacterId, CharacterDef>;
   records: Record<RecordId, ArchiveRecord>;
+  secretPage: SecretPage;
   contentVersion: string;
 };

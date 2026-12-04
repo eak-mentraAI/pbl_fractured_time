@@ -8,6 +8,7 @@ import { characters } from '../../src/content/characters';
 import { puzzles } from '../../src/content/science';
 import { qtes } from '../../src/content/qte';
 import { records } from '../../src/content/journal';
+import { secretPage } from '../../src/content/secret';
 import { add, gte, is, ls, n, say, set } from '../../src/content/dsl';
 import type { ChoiceOption, ContentPack, Effect, EndingId, StoryNode } from '../../src/content/schema';
 import { checkArchiveWording, checkGraphFile, checkStructure } from '../../src/core/structure';
@@ -52,6 +53,7 @@ function story(nodes: StoryNode[]): ContentPack {
     qtes,
     characters,
     records,
+    secretPage,
     contentVersion: 'fixture',
   };
 }

@@ -237,6 +237,17 @@ export const eyesWord = (v: number) => (v >= 70 ? 'Suspected' : v >= 40 ? 'Watch
 export const ripplesWord = (v: number) => (v >= 50 ? 'Breaking' : v >= 40 ? 'Rippling' : 'Calm');
 export const trustWord = (v: number) => TRUST_WORDS[Math.max(0, Math.min(4, v + 2))]!;
 
+/** D22: the secret journal page. */
+export const SECRET = {
+  found: 'Secret page found!',
+  sketchedBy: (name: string) => `Sketched by ${name}, the night nobody was running.`,
+  fact: 'History fact',
+  badge: 'Badge earned',
+  stars: (n: number) => `${n} ⭐ first-try science answers`,
+  next: 'Continue',
+  journal: 'Secret page',
+};
+
 export const RECAP = {
   heading: 'YOUR JOURNEY',
   why: 'Why this ending?',

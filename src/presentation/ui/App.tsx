@@ -125,7 +125,7 @@ function PlayScreen({ deps, m }: { deps: AppDeps; m: UiModel }) {
 }
 
 function renderRequest(req: Request, deps: AppDeps, m: UiModel, paused: boolean) {
-  const { actions: a, speech, input } = deps;
+  const { actions: a, speech, input, pack } = deps;
   const base = { m, a, speech, paused };
   switch (req.kind) {
     case 'lines':
@@ -149,7 +149,7 @@ function renderRequest(req: Request, deps: AppDeps, m: UiModel, paused: boolean)
     case 'notice':
       return <Notice req={req} {...base} />;
     case 'ending':
-      return <Recap req={req} m={m} a={a} speech={speech} />;
+      return <Recap req={req} m={m} a={a} speech={speech} pack={pack} />;
     case 'qte':
     case 'end':
       return null;

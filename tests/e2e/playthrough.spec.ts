@@ -5,6 +5,7 @@
 // screen and record it in the profile; running out of steps is a failure.
 import { expect, test, type Page } from '@playwright/test';
 import { gameReady, newRun, noForeign, watchRequests, type Req } from './helpers';
+import { pack } from '../../src/content/index';
 
 test.describe.configure({ timeout: 900_000 });
 
@@ -19,7 +20,16 @@ async function req(page: Page): Promise<{ screen: string; r: Req | null; line: s
 const KEY: Record<string, string> = { A: '1', B: '2', X: '3', Y: '4' };
 
 /** On the ending screen, move focus to the "home" button with the arrow keys and press it. */
+let sawSecretPage = false;
+
 async function homeFromEnding(page: Page) {
+  // D22: a run that earned the secret journal page sees it first; Continue goes on to the recap.
+  if (await page.getByTestId('secret-page').count()) {
+    sawSecretPage = true;
+    await page.waitForTimeout(500);
+    await page.keyboard.press('Enter');
+    await page.getByTestId('recap-title').waitFor();
+  }
   const focused = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.testid ?? '');
   if (!(await focused()).startsWith('recap-')) await page.keyboard.press('Enter'); // first A focuses the buttons
   for (let i = 0; i < 6 && (await focused()) !== 'recap-home'; i++) await page.keyboard.press(i < 3 ? 'ArrowDown' : 'ArrowRight');
@@ -66,9 +76,12 @@ async function playToEnd(page: Page, prefer: Record<string, string>, maxSteps = 
         await page.keyboard.press('e');
         break;
       case 'science': {
-        const p = r.puzzle as { answers: { slot: string; eliminated: boolean }[] };
+        const p = r.puzzle as { id: string; answers: { slot: string; eliminated: boolean }[] };
         const free = p.answers.filter((a) => !a.eliminated);
-        await page.keyboard.press(KEY[free[0]!.slot]!);
+        // prefer.__right: always pick the right answer (to earn the secret page).
+        const pz = pack.puzzles[p.id as keyof typeof pack.puzzles];
+        const want = prefer.__right ? free.find((a) => pz.answers[a.slot as 'A' | 'B' | 'X'].verdict === 'correct') : undefined;
+        await page.keyboard.press(KEY[(want ?? free[0]!).slot]!);
         break;
       }
       case 'qte':
@@ -116,6 +129,23 @@ for (const who of ['rowan', 'morgan', 'ellis'] as const) {
     });
   }
 }
+
+// D22: getting every science answer right on the first try earns the secret journal page; it shows
+// before the recap and stays in the journal afterwards.
+test('a run with every first try right shows the secret journal page, then keeps it in the journal', async ({ page, browserName }) => {
+  test.skip(browserName !== (process.env.PT_BROWSER ?? 'webkit'), 'full runs are long; they run on WebKit, the iPad engine');
+  await start(page, 'morgan', 'demo');
+  sawSecretPage = false;
+  await playToEnd(page, { __right: '1' });
+  expect(sawSecretPage).toBe(true);
+  const earned = await page.evaluate(() => window.__ft!.state().profile.secretPageSeen);
+  expect(earned).toContain('morgan');
+  // It stays in the journal: Field Notes → Archive shows the page.
+  await page.getByTestId('title-notes').click();
+  await page.getByTestId('notes-tab-archive').click();
+  await expect(page.getByTestId('archive-secret')).toBeVisible();
+  await expect(page.getByTestId('archive-secret')).toContainText(pack.secretPage.title);
+});
 
 test('proof the test can fail: a run capped at 10 steps does not count as finished', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'one browser is enough to show the test is not vacuous');

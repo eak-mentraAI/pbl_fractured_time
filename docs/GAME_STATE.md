@@ -729,6 +729,13 @@ There are **five endings** *(v3)*. Two can happen at the end of Part 1, four at 
 
 **All recaps** add: *"You helped with science people already knew in 1836:"* followed by the puzzles answered right on the first try, leaving out 🌀 answers and the tutorial puzzle. `endingsSeen` is updated.
 
+**Secret page** *(user decision D22, 4 Dec 2026)*: a bonus, not a separate ending (it doesn't count in "Endings found").
+- **Earned by:** an **Observer or Protector** ending **and** at least **4 first-try ⭐s** this run. A ⭐ = a puzzle answered right on the first try (Ellis: her second try counts as a first); each puzzle counts once; the tutorial practice puzzle and 🌀 answers give no ⭐. A full Part 2 run has up to 6 (5 chemistry + the sound puzzle, which the warn-Jonah path skips). The demo follows the same rule.
+- **Shown:** after the normal ending, before the recap, as one journal page: the owner's own campfire drawing taped in as a sketch (`art/drawings/k01_campfire_sketch.png`, placeholder until the drawing arrives), the title *A Night Without Running*, the quote *"I'll remember this. Not the battle. This."*, *"Sketched by [name], the night nobody was running."*, one history fact and the badge **🏅 Master Historian**. No extra scene. Then the recap, which repeats the badge.
+- **Fact** *(history teacher to check)*: *"The Runaway Scrape lasted from March to late April 1836. When news of San Jacinto spread, families began to head home."*
+- **Kept:** the page stays in Field Notes → Archive for good (profile `secretPageSeen`).
+- **Hint:** every other ending's recap says *"There's a secret ending… earn more ⭐s and see Part 2 through."*
+
 **Ending screen buttons:**
 - Stuck and Home Early: **Back to the home screen** (so the next player can start).
 - Home Early also says the checkpoint autosave (made *before* the choice) is kept. Loading it later puts the player back at the checkpoint, where they can choose Keep going (if Time Ripples are under 40).

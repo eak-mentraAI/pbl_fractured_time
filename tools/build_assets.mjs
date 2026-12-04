@@ -44,6 +44,9 @@ function plan(folder, name) {
       return { kind: 'prop', fit: { box: 768 }, alpha: false };
     case 'cutouts':
       return { kind: 'cutout', fit: { height: 1200 }, alpha: true };
+    case 'drawings':
+      // The owner's own drawings, shown as sketches taped into the journal (D22).
+      return { kind: 'drawing', fit: { width: 1200 }, alpha: false };
     case 'ui': {
       const n = Number(id.slice(1, 3));
       if (n >= 6 && n <= 13) return { kind: 'icon', fit: { box: 256 }, alpha: n === 12 || n === 13 };
@@ -86,7 +89,7 @@ async function expectedCutouts() {
 
 async function listJobs() {
   const jobs = [];
-  for (const folder of ['scenes', 'foreground', 'characters', 'props', 'ui', 'cutouts']) {
+  for (const folder of ['scenes', 'foreground', 'characters', 'props', 'ui', 'cutouts', 'drawings']) {
     const dir = join(ART, folder);
     if (!existsSync(dir)) continue;
     const names = (await readdir(dir)).filter((n) => n.endsWith('.png')).sort();
@@ -160,6 +163,7 @@ async function writeIndex(jobs, pending) {
     "  | 'icon'",
     "  | 'ui'",
     "  | 'cutout'",
+    "  | 'drawing'",
     "  | 'group';",
     '',
     '/** Pictures this build ships (public/assets). */',

@@ -6,7 +6,7 @@ export type FtState = {
   screen: string;
   nodeId: string | null;
   state: unknown;
-  profile: { endingsSeen: string[] };
+  profile: { endingsSeen: string[]; secretPageSeen?: string[] };
 };
 declare global {
   interface Window {
