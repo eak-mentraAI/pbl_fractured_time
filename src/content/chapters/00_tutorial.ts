@@ -121,7 +121,7 @@ export const nodes: StoryNode[] = [
       vega('Newer science could change history. Open the compass. That swirl? Time Ripples.'),
       // NOTE: the tip card is split in two lines to stay under the 28-word limit (same words).
       toastLine('🌀 Time Ripples grow when people in the past learn about the future.'),
-      toastLine('Change too much and time snags — you get stuck. Choices that cause ripples are marked 🌀.'),
+      toastLine("Change too much and time snags — you get stuck. You'll see a 🌀 after a choice that causes ripples."),
       stamp("Keeping the future secret isn't lying. It protects people's right to make their own choices."),
       t2('happy', 'Bring us back a souvenir.'),
       you('happy', 'Rule One. Only memories.'),

@@ -70,6 +70,7 @@ Source assets: [spec v0.3](docs/design/Texas_Fractured_Time_Game_Spec_v0.3.docx)
 - [x] **D18** The final escape's scripted lines ("Not yet it doesn't. Boosting the signal. Go again!") now replace the general "The lab is boosting the signal" notice. OK? *Suggested: yes.* **Answer (3 Dec 2026): suggested answer — kept as built.**
 - [x] **D19** When the final escape has fewer steps than its five prompts, the last step always shows the last prompt ("JUMP!"). OK? *Suggested: yes.* **Answer (3 Dec 2026): suggested answer — kept as built.**
 - [ ] **D20** The validator's rough time estimate is longer than the targets (short game 19–37 min vs about 14). *Suggested: wait for the timed playtest (checklist timed_run.md) before cutting more.* **Answer (3 Dec 2026): suggested answer — waiting for the timed playtest.**
+- [x] **D21** Should buttons show 🌀 on the choices and answers that raise Time Ripples? *Owner's request (4 Dec 2026): no — it's too obvious, so players avoid them. Say it after the choice instead.* **Answer (4 Dec 2026): applied. Buttons have no 🌀; a 🌀 toast follows a ripple choice and a 🌀 answer shows 🌀 on its result. The tutorial tip now says "You'll see a 🌀 after a choice that causes ripples."**
 
 **Still open**
 - [ ] Where to host the game (default: GitHub Pages from this repository).

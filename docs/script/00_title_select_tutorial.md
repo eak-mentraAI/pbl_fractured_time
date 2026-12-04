@@ -103,7 +103,7 @@ T1 (neutral): One jar got mislabeled. See the glowing flask?
 VEGA: Good. Now Field Rule Number One.
 T1 (determined): "Only use science people already knew in 1836."
 VEGA: Newer science could change history. Open the compass. That swirl? Time Ripples.
-**Tip card:** 🌀 Time Ripples grow when people in the past learn about the future. Change too much and time snags — you get stuck. Choices that cause ripples are marked 🌀.
+**Tip card:** 🌀 Time Ripples grow when people in the past learn about the future. Change too much and time snags — you get stuck. You'll see a 🌀 after a choice that causes ripples.
 **Card line:** *Keeping the future secret isn't lying. It protects people's right to make their own choices.*
 T2 (happy): Bring us back a souvenir.
 YOU (happy): Rule One. Only memories.

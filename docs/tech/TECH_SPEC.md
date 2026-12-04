@@ -95,7 +95,7 @@ GAME_STATE.md is binding. These points say how the engine carries it out.
 10. **Character-only options** replace the named slot and show the girl's emblem.
 11. **Timeouts** pick the `optionId` named in GAME_STATE.md, which may be a **hidden option with no button** (`C3_hesitate`, `C3_LETTER_nod`, `C5_guess`). If the target slot is replaced for this character, the base option's effects apply. Log `timedOut: true`. With timers off, no timeout fires.
 12. **Choice timer.** 12 s. It starts only after the question is fully shown **and** any Read-to-me speech has finished. It pauses while the compass screen, pause menu or settings are open.
-13. **🌀 markers.** Every story option and puzzle answer that raises Time Ripples shows a 🌀 on its button. This is derived from the option's effects, not hand-set.
+13. **🌀 markers.** The engine still flags every story option and puzzle answer that raises Time Ripples (derived from the option's effects, not hand-set), but the buttons don't show it (user decision D21, 4 Dec 2026). The player learns after choosing: a 🌀 toast for story choices, and 🌀 on a puzzle's result.
 14. **Option hints.** `C6_FINAL` options show their bracketed one-line hint.
 15. **Toasts** follow GAME_STATE §4: only for relationship changes, any Time Ripples change, a meter crossing a band (Eyes on You at 40 and 70, Device Power at 40), a Field Kit change, or a toast named in §5. Changes inside one scene are added up into one toast. Archive and Notebook unlocks show a journal stamp on the Field Notes button instead. Named toasts in the rules (for example "Teniente Ortiz will remember you.") are authored on the node.
 16. **Ripple warnings.** The first time Time Ripples reach 40, and the first time they reach 50, show the lab lines from GAME_STATE §4 on the compass.
@@ -156,7 +156,7 @@ Every QTE shows large glyphs, a time bar and a one-line prompt. A 3-2-1 lead-in 
 - **Dialogue box.** Speaker name, portrait card with the named expression, text revealed at about 40 characters per second, A to complete then advance. Lab messages use a distinct compass-screen style. Narration has no portrait.
 - **History Glossary terms** (GAME_STATE §5c) are underlined on first use. Tapping or focusing one shows its meaning.
 - **Fast-forward.** Holding B skips lines whose IDs are in `profile.seenDialogueIds`.
-- **Choices.** Up to four cards in A/B/X/Y positions with glyphs, a shared timer bar, 🌀 markers, bracketed hints where given, and the emblem on character-only options.
+- **Choices.** Up to four cards in A/B/X/Y positions with glyphs, a shared timer bar (no 🌀 markers: D21), bracketed hints where given, and the emblem on character-only options.
 - **Science puzzle.** Picture first, question, three answer cards on A/B/X each with a small icon, Hint on Y, 🔊 on every block, then the notebook card with its "known when" stamp, a ⭐ for a first-try answer, and the optional "Try it with an adult" box. Never timed.
 - **HUD.** One always-visible compass icon in a corner showing Device Power: `u12_hud_compass_strong`, or `u13_hud_compass_low` under 40. The science cue icon when a puzzle is ready. Toasts stack at the top, 3 s each, at most two visible. No other meters during play.
 - **Compass screen, Field Notes** (People, Archive x / 11 with Fact / Dramatized labels and "Only Rowan can find this", Science Notebook x / 7 with ⭐, Science and History Glossaries, memorial), **Pause, Settings, Recap** (key choices, Time Ripples sources for Stuck, the "1836 science" list, counts). Archive and Notebook also show progress across runs from the profile.
@@ -241,7 +241,7 @@ All text is real DOM text. Every interactive element is reachable by controller 
 - **T2.** Every line of dialogue is at most 28 words.
 - **T3.** Every record (11) and science note (7) can be unlocked and has journal text; the §5e required wording is present.
 - **T4.** The demo path never enters a C2, Montage or camp node other than `CHEM_BATTERY`. The short path (End here or Stuck at the checkpoint) never enters a Part 2 node.
-- **T5.** Every 🌀 marker matches an option whose effects raise Time Ripples, and the reverse.
+- **T5.** Every 🌀 flag (and 🌀 in the rules tables) matches an option whose effects raise Time Ripples, and the reverse. The flag isn't shown on buttons (D21).
 
 Reachability is proved by a **breadth-first walk of legal inputs** (every choice option including timeouts, every QTE result, every puzzle answer sequence, recovery yes/no, both modes, all three characters, Classroom mode on and off), de-duplicated on node ID plus run state. Setting variables by hand in these tests is not allowed.
 

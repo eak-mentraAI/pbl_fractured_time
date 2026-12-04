@@ -5,7 +5,7 @@ import type { Request, ResolvedOption } from '../../core/engine';
 import type { CharacterId } from '../../content/schema';
 import type { Action } from '../../systems/input/types';
 import type { Speech } from '../../systems/speech/index';
-import { AssetImg, Glyph, RippleMark, SLOT_ACTION, SpeakButton } from './common';
+import { AssetImg, Glyph, SLOT_ACTION, SpeakButton } from './common';
 import { useLayer } from './focus';
 import { REVEAL_MS, type ChoiceClock, type Store, type UiActions, type UiModel } from './model';
 import { EMBLEM, EMBLEM_ART, SYSTEM } from './text';
@@ -247,7 +247,6 @@ export function ChoiceCards({ req, m, a, speech, clock }: Base & { req: Extract<
             <Glyph action={SLOT_ACTION[o.slot]!} glyphs={m.glyphs} mapping={m.mapping} slot={o.slot} />
             <span class="choice-label">
               {o.label}
-              {o.ripple && <RippleMark />}
               {o.hint && <span class="choice-hint"> [{o.hint}]</span>}
             </span>
             {o.emblem && <EmblemBadge c={o.emblem} />}

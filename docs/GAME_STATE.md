@@ -174,7 +174,7 @@ QTE categories: **stealth** (P0_HIDE, C1_SNEAK, C2_STREETS, S_RECON), **physical
   - Values: tell the truth +25 · warn Jonah +25 · reveal plans +25 · `exposeDevice` +15 · explain germs +10 · lead people with the device's map +10.
   - Doesn't count: using the device privately (checking it, repairing it, reading your own records), or helping people with ordinary skills and 1836 science.
   - Time Ripples never go down.
-  - **Every option that raises Time Ripples shows a 🌀 marker** on its button, in story choices and puzzle answers.
+  - **No 🌀 marker before you choose** (user decision D21, 4 Dec 2026). Buttons for story choices and puzzle answers don't show which ones raise Time Ripples, so players aren't steered away from them. **After** a choice that raises Time Ripples, a 🌀 toast says so; a 🌀 puzzle answer shows 🌀 on its result.
 - **Ripple warnings:** the first time Time Ripples reach 40, the lab says on the compass: *"Your compass is shaking. Time is starting to notice."* At 50: *"Careful! One more big change could break time."*
 - **Time Ripples limits (v3):**
   - **Part 1: 60.** Checked once, at `CHECKPOINT_RESOLVE` after the Alamo. (Before the Alamo the most anyone can have is 25, so an earlier check could never fire.)
@@ -753,7 +753,7 @@ There are **five endings** *(v3)*. Two can happen at the end of Part 1, four at 
 | Keep going offered (< 40) | Yes for 0, 10, 15, 25, 35. No for 40, 50 (truth + warn, or warn + wounds + hide ✗). |
 | Stuck at `C5_RIPPLE_CHECK` (≥ 55) | e.g. truth + wounds + reveal = 60 (margin 5, works with or without Tomás's ford). Needs the reveal (25). |
 | Stuck at the end (≥ 55) | e.g. truth + reveal + hide = 65. |
-| Without any 25-point choice | Part 1 max 25 (hide ✗ + wounds); full game max 25 + 10 + 15 = 50, under 55. **So nobody gets stuck by accident, or from a failed QTE alone.** Every ripple option shows 🌀. |
+| Without any 25-point choice | Part 1 max 25 (hide ✗ + wounds); full game max 25 + 10 + 15 = 50, under 55. **So nobody gets stuck from a failed QTE alone, or from small ripples alone.** Every ripple choice is followed by a 🌀 toast, and the compass shows the ripple level (D21). |
 | Device Power | Start 80. Lowest ≈ 0 only with many failures plus Hide; **no rule reads 0**. Under 40 is what matters. Highest 100. |
 | Escape difficulty | 1–4 (hardest: help ✗ or hide, power < 40, no intel) |
 | Endings per character | Full: Stuck (checkpoint or Part 2, as above); Home Early via End here; Stranded via C6 Y always; Protector via A ✓ or X; Observer via B. All 5 reachable for all 3 characters, including with Classroom mode (Stranded via Y). Demo: all except Home Early. Must be confirmed by automated tests. |

@@ -120,7 +120,6 @@ export function SciencePuzzle({ req, m, a, speech }: Base & { req: Extract<Reque
                   <Glyph action={SLOT_ACTION[x.slot]!} glyphs={m.glyphs} mapping={m.mapping} slot={x.slot} />
                   <span class="answer-text">
                     {x.text}
-                    {x.ripple && <RippleMark />}
                   </span>
                   {x.eliminated && <span class="cross" aria-label="Crossed out">✖</span>}
                 </button>

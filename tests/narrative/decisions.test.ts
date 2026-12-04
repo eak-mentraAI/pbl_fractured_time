@@ -73,3 +73,27 @@ describe('D10: tips match the device in use', () => {
     expect(req.kind === 'qte' && deviceText({ text: req.prompt, byDevice: req.promptByDevice }, 'touch')).toBe('Tap each arrow as it lights up!');
   });
 });
+
+describe('D21: 🌀 shows after a ripple choice, not on the button', () => {
+  // Every time Time Ripples go up, the same step brings a 🌀 toast (or, for a puzzle, the 🌀 result).
+  const runs = [
+    play('rowan', 'full', { choices: { P0_COVER: 'P0_COVER_Y', C3_COURIER: 'C3_COURIER_B' }, answers: { CHEM_WOUNDS: ['B'] } }),
+    play('ellis', 'full', { choices: { C1_HELP: 'C1_HELP_B', C2_FAMILY: 'C2_FAMILY_Y', CHECKPOINT: 'CHECKPOINT_B', C4_AID: 'C4_AID_X', C5_CLAIM: 'C5_CLAIM_Y', C6_FINAL: 'C6_FINAL_X' } }),
+    play('morgan', 'full', { choices: { CHECKPOINT: 'CHECKPOINT_B', C6_FINAL: 'C6_FINAL_X' }, answers: { CHEM_WOUNDS: ['B'] } }),
+    play('rowan', 'full', { qte: { P0_HIDE: [false] } }),
+  ];
+  it('each rise in Time Ripples is followed straight away by a 🌀 message', () => {
+    let rises = 0;
+    for (const r of runs) {
+      for (let i = 1; i < r.steps.length; i++) {
+        const before = r.steps[i - 1]!.session.state.timeline_risk;
+        const now = r.steps[i]!;
+        if (now.session.state.timeline_risk <= before) continue;
+        rises++;
+        const puzzleRipple = now.request.kind === 'scienceResult' && now.request.result === 'ripple';
+        expect(puzzleRipple || now.toasts.some((t) => t.startsWith('🌀')), `${now.session.nodeId}`).toBe(true);
+      }
+    }
+    expect(rises).toBeGreaterThanOrEqual(7);
+  });
+});
