@@ -86,7 +86,7 @@ GAME_STATE.md is binding. These points say how the engine carries it out.
 1. **Order and clamp.** Evaluate an option's conditions against the state before its effects. Apply effects in listed order. Clamp every bounded value after each single effect. Chapter-entry callbacks run before the chapter's first node. Time Ripples never decrease.
 2. **Science puzzles are gates.** The cue icon shows and the story waits. INTERACT or a tap opens it. It cannot be skipped.
 3. **Puzzle tries** follow GAME_STATE §5b exactly: try 1 right gives ✓, the first-try bonus and a ⭐; try 2 right gives ✓ only (Ellis's try 2 counts as try 1); two wrong applies ✗ once and explains the answer. A 🌀 answer is right plus its Time Ripples. The note always unlocks. Recoveries are never used on puzzles.
-4. **Rowan** sees the puzzle's `rowanEliminates` answer crossed out before her first try. It is automatic, not a button.
+4. **Rowan** sees the puzzle's `rowanEliminates` answer crossed out before her first try. It is automatic, not a button. On the counting screen (D23) she gets the `tally.rowanRow` row filled in instead.
 5. **Hints** are on **Y**, two per puzzle, free.
 6. **Answer order is fixed** in data. Nothing is shuffled at runtime.
 7. **Puzzle progress survives a reload.** The save holds `interaction {kind, attempt, hintsShown, eliminated[]}`, so reloading cannot reset the two-try limit.

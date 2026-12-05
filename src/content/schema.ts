@@ -63,12 +63,12 @@ export type RecordId =
   | 'native_nations'
   | 'san_jacinto';
 export type NoteId =
-  | 'acids_bases'
-  | 'fire_triangle'
+  | 'elements_compounds'
+  | 'physical_change'
   | 'chemical_change'
   | 'sterilization'
-  | 'filtration'
-  | 'electrochemistry'
+  | 'counting_atoms'
+  | 'conservation_of_mass'
   | 'speed_of_sound';
 
 export type MeterKey =
@@ -253,21 +253,47 @@ export type PuzzleAnswer = {
   warn?: string;
   icon?: string;
 };
-export type Puzzle = {
+/** One element's row on the counting screen (D23): how many atoms on each side of the arrow. */
+export type TallyRow = {
+  symbol: string;
+  name: string;
+  left: number;
+  right: number;
+  /** Shown next to a wrong box on that side. */
+  hintLeft: string;
+  hintRight: string;
+};
+/** The counting screen (D23): the player fills in atoms per element on each side, then checks. */
+export type Tally = {
+  equation: string;
+  rows: TallyRow[];
+  /** Rowan's row, filled in for her (her version of crossing one answer out). */
+  rowanRow: number;
+  /** Shown when the counts are right. */
+  solved: string;
+  /** Shown after two wrong checks, with the right numbers. */
+  explain: string[];
+};
+/** Extra science words on one notebook card (D23: these topics come in pairs). */
+export type NoteTerm = { word: string; card: string };
+type PuzzleCommon = {
   id: PuzzleId;
   discipline: 'chemistry' | 'physics' | 'biology';
   title: string;
   place: string;
   picture: AssetId;
+  /** A short line above the question that sets the scene (D23). */
+  setup?: string;
   question: string;
-  answers: Record<AnswerSlot, PuzzleAnswer>;
   hints: [string, string];
+  /** Symbols lit up on the periodic table for this puzzle (D23). */
+  elements?: string[];
   note: NoteId;
   noteWord: string;
   noteCard: string;
+  moreTerms?: NoteTerm[];
   known: string;
   tryAtHome?: string;
-  rowanEliminates: AnswerSlot;
   practice?: boolean;
   correctEffects: Effect[];
   rippleExtra?: Effect[];
@@ -275,6 +301,14 @@ export type Puzzle = {
   /** First-try bonus (or Ellis's Tinkerer second try), by character specialty. */
   bonus?: Partial<Record<CharacterId, Effect[]>>;
 };
+export type ChoicePuzzle = PuzzleCommon & {
+  style?: 'choice';
+  answers: Record<AnswerSlot, PuzzleAnswer>;
+  rowanEliminates: AnswerSlot;
+};
+export type TallyPuzzle = PuzzleCommon & { style: 'tally'; tally: Tally };
+export type Puzzle = ChoicePuzzle | TallyPuzzle;
+export const isTally = (p: Puzzle): p is TallyPuzzle => p.style === 'tally';
 
 // ---------- QTE ----------
 export type QtePattern = 'sequence' | 'rhythm' | 'stealth' | 'timed_press' | 'staged';

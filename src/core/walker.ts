@@ -12,6 +12,7 @@
 // merged step still counts. `exact: true` keys on the whole run state and every fact instead (no
 // liveness): the tests use it to show the honest key gives the same verdicts.
 import type { CharacterId, Condition, ContentPack, Effect, EndingId, Line, RunMode, StoryNode } from '../content/schema';
+import { isTally } from '../content/schema';
 import { CHARACTERS } from '../content/schema';
 import { canOfferRecovery, extractRetry, runResolve, start, step, type Event, type Request, type RunOptions, type StepResult } from './engine';
 import { METER_RANGES, STATE_KEYS, clone, type RunState, type Session } from './state';
@@ -469,6 +470,8 @@ export function eventsFor(r: Request, opts: RunOptions): Event[] {
     case 'scienceCue':
       return [{ type: 'opened' }];
     case 'science':
+      // The counting screen: the right counts, and one wrong set (every box left at 0).
+      if (r.puzzle.tally) return [{ type: 'tallied', counts: r.puzzle.tally.answer }, { type: 'tallied', counts: r.puzzle.tally.answer.map(() => 0) }];
       return r.puzzle.answers.filter((a) => !a.eliminated).map((a) => ({ type: 'answered', answerId: a.slot }));
     case 'qte':
       return [
@@ -507,7 +510,7 @@ export function estimateMs(r: Request): number {
     case 'scienceCue':
       return M.decisionMs;
     case 'science':
-      return M.puzzleTryMs + readMs([r.puzzle.question, ...r.puzzle.answers.map((a) => a.text)].join(' '));
+      return M.puzzleTryMs + readMs([r.puzzle.setup ?? '', r.puzzle.question, r.puzzle.tally?.equation ?? '', ...r.puzzle.answers.map((a) => a.text)].join(' '));
     case 'scienceResult':
       return M.decisionMs + readMs([r.noteCard, r.explain ?? ''].join(' '));
     case 'qte': {
@@ -1299,7 +1302,7 @@ export function runNarrativeChecks(pack: ContentPack, o: NarrativeOptions = {}):
     if (n.kind === 'choice') for (const op of n.options) if (raisesRipples(op.effects) && !op.hidden && visitedAll.has(n.id) && !raisedAll.has(op.id)) fail('T5', `${op.id} shows 🌀 but never raised Time Ripples`);
   for (const p of Object.values(pack.puzzles))
     for (const s of ['A', 'B', 'X'] as const)
-      if (p.answers[s].verdict === 'ripple' && !raisedAll.has(`${p.id}.${s}`)) fail('T5', `${p.id}.${s} 🌀 answer never raised Time Ripples`);
+      if (!isTally(p) && p.answers[s].verdict === 'ripple' && !raisedAll.has(`${p.id}.${s}`)) fail('T5', `${p.id}.${s} 🌀 answer never raised Time Ripples`);
 
   // check 11: written (seen in the walk) and read (content conditions, core code, the shell)
   const read = new Set<string>(SHELL_READS);

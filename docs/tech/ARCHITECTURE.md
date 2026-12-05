@@ -209,6 +209,7 @@ type Event =
   | { type: 'opened' }                                               // player opened the science cue
   | { type: 'hintRequested' }
   | { type: 'answered'; answerId: 'A' | 'B' | 'X' }
+  | { type: 'tallied'; counts: number[] } // the counting screen (D23): atoms per element, left then right, row by row
   | { type: 'qteResult'; success: boolean }
   | { type: 'recoveryAnswer'; use: boolean };
 

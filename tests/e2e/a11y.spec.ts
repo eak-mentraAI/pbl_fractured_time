@@ -277,10 +277,10 @@ test('readable and reachable: screens × modes, keyboard run to the checkpoint',
         if (pz.id === 'CHEM_INDICATOR' && !seen.has('science')) {
           seen.add('science');
           await auditAll(page, 'science question');
-          // Warn-only wrong answer: the warning shows, with no empty "Here's why:" heading.
+          // A wrong answer says why (D23: H₂O is a compound).
           await pressUntilVisible(page, KEY.B!, 'feedback');
-          await expect(page.getByTestId('feedback')).toContainText('⚠️');
-          await expect(page.getByTestId('feedback')).not.toContainText("Here's why");
+          await expect(page.getByTestId('feedback')).toContainText("Here's why");
+          await expect(page.getByTestId('feedback')).toContainText('compound');
           await auditAll(page, 'science feedback');
           // Second wrong try opens the result: open it at high contrast + ×1.5.
           await setMode(page, BOTH);
@@ -288,9 +288,19 @@ test('readable and reachable: screens × modes, keyboard run to the checkpoint',
           await frames(page);
           const v = await inView(page, 'science-verdict');
           expect(v, 'science verdict in view, focused and clear of the HUD on open').toEqual({ visible: true, underHud: false, focused: true });
-          await expect(page.getByTestId('science-correct')).toContainText('Add a few drops of red cabbage juice. Look for pink.');
+          await expect(page.getByTestId('science-correct')).toContainText('Fe — iron.');
           await expect(page.getByTestId('science-correct')).toContainText('✓');
           await auditAll(page, 'science result');
+          break;
+        }
+        if ((r.puzzle as { tally?: unknown }).tally) {
+          // The counting screen (D23): Check with the boxes as they are.
+          if (!seen.has('tally')) {
+            seen.add('tally');
+            await auditAll(page, 'counting screen');
+          }
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
           break;
         }
         const free = pz.answers.filter((a) => !a.eliminated);

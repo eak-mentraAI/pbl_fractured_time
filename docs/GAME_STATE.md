@@ -454,18 +454,21 @@ Result: the companion can only be `courier` (if Jonah left) or `will` (met at P0
 - A 🌀 answer counts as right, plus its Time Ripples.
 - Rowan sees `rowanEliminates` crossed out before try 1. (So Rowan can never reach a ✗ result; that's accepted.)
 - The science note **always** unlocks. Results go to `puzzleLog`; bonuses to later QTEs go to `qte_mods`.
-- Correct answers are spread across slots in the data (A 2, B 3, X 2 since v3). Never shuffled at runtime.
+- Correct answers are spread across slots in the data (A 2, B 2, X 2 since D23; the battery puzzle has no slots). Never shuffled at runtime.
+- **The counting screen (D23, 4 Dec 2026), used once (`CHEM_BATTERY`).** Instead of three answers, the player fills in a table: one row per element, a box for each side of the arrow, then presses **Check** (A). Left / right pick a box; up / down (or the − / + buttons) change it. All boxes right = right. A wrong box turns orange with its own "here's why" line; the numbers stay. Same two tries, ⭐, hints and Ellis rule as other puzzles. **Rowan:** one row is filled in for her, in place of a crossed-out answer.
+- **The periodic table (D23).** Every chemistry puzzle has a 📋 button that opens the whole periodic table (118 elements). The puzzle's elements are lit up. The lab team sends it (✖ the table is from 1869). On the counting screen X opens it too.
+- **Setup line (D23).** A puzzle may open with a short line that sets the scene, above the question.
 - **Safety rule:** the game explains concepts and safe practice. It never gives step-by-step recipes for anything dangerous (gunpowder is only discussed through the fire triangle; it's never mixed or made). Unsafe wrong answers always get a red ⚠️ line.
 - The exact words players see are in **§5c**. The tables below are the designer view.
 
 | ID | Where | ✓ slot | Rowan crosses out | ✓ effect (+ first-try bonus) | ✗ effect | Science note |
 |---|---|---|---|---|---|---|
-| `CHEM_INDICATOR` | Tutorial lab | A | B | Practice only | Practice only | `acids_bases`: red cabbage juice turns pink in acids, blue-green in bases. *Known in 1836* (Boyle used plant juices in the 1660s; the pH scale came in 1909). |
-| `CHEM_POWDER` | C1 Gonzales, wet powder near the cook fire | X | B | suspicion −5 | suspicion +5 | `fire_triangle`: fire needs fuel, oxygen and heat. Gunpowder carries its own oxygen; water soaks up the heat. *Known in 1836* (the name came later). |
-| `CHEM_INK` | C2 Béxar, secret warning to Josefa | B | X | family_trust +1; Josefa reads it and hides you in her house. **Ellis:** suspicion −5 (decoy message) | suspicion +5 | `chemical_change`: heat breaks down the dried juice so it browns before the paper does. *Known in 1836.* |
+| `CHEM_INDICATOR` | Tutorial lab | A | B | Practice only | Practice only | `elements_compounds` *(D23)*: an element is one kind of atom (one capital letter); a compound is two or more elements joined. *Known in 1836* (letter symbols, 1813). |
+| `CHEM_POWDER` | C1 Gonzales, drying the wet powder in the sun | X | B | suspicion −5 | suspicion +5 | `physical_change` *(D23)*: drying changes state, not the substance; burning is a chemical change. *Known in 1836.* |
+| `CHEM_INK` | C2 Béxar, lemon-juice warning to Josefa | B | X | family_trust +1; Josefa reads it and hides you in her house. **Ellis:** suspicion −5 (decoy message) | suspicion +5 | `chemical_change` *(D23)*: classify the browning as a chemical change; signs of a chemical change. *Known in 1836.* |
 | `CHEM_WOUNDS` | C3 Alamo siege, dirty bandages | A | X | suspicion −5. **B 🌀:** same + timeline_risk +10 + courier_trust +1 if `courier_plan ≠ leave_alone`. **Morgan:** courier_trust +1 if `courier_plan ≠ leave_alone` (not added again on the 🌀 answer: user decision D4, 3 Dec 2026) | suspicion +5 | `sterilization`: boiling cleans. *Boiling to clean: known in 1836. Germs cause infection: proven 1860s–1870s.* |
-| `CHEM_WATER` | Montage, muddy river water | X | A | suspicion −5; family_trust +1 if `shelter_available`. **Morgan:** supplies +1 | supplies −1 | `filtration`: sand traps mud, charcoal grabs some chemicals, boiling makes water safer. *Filtering and boiling: known in 1836. Why boiling works (germs): 1860s–1870s.* |
-| `CHEM_BATTERY` | San Jacinto camp, recharge the compass | B | A | device_integrity +25. **Ellis:** +35 instead | if supplies ≥ 1: supplies −1, device_integrity +10 (partial charge); otherwise no change. No retry. | `electrochemistry`: two different metals in salt water make electricity. *Known in 1836* (Volta, 1800, copper and zinc; copper and iron also work, more weakly). |
+| `CHEM_WATER` | Montage, boiling the filtered river water | X | A | suspicion −5; family_trust +1 if `shelter_available`. **Morgan:** supplies +1 | supplies −1 | `counting_atoms` *(D23)*: coefficient, subscript, capital letters; 2H₂O = 6 atoms. *Known in 1836* (numbers written above the line then). |
+| `CHEM_BATTERY` | San Jacinto camp, the battery's iron washers rust | counting screen | Fe row filled in | device_integrity +25. **Ellis:** +35 instead | if supplies ≥ 1: supplies −1, device_integrity +10 (partial charge); otherwise no change. No retry. | `conservation_of_mass` *(D23)*: reactants, products; 4Fe + 3O₂ → 2Fe₂O₃ has 4 Fe and 6 O on each side. *Known in 1836* (Lavoisier, 1789). |
 | `PHYS_SOUND` | C3, before the escape | B | X | `qte_mods.C3_ESCAPE.stageDelta = −1`. **Ellis:** suspicion −5 | none | `speed_of_sound`: about 1 mile every 5 seconds; light arrives almost instantly. *Known in 1836.* |
 
 ## 5c. Science moments: what the player sees (middle-school ready)
@@ -475,7 +478,7 @@ Result: the companion can only be `courier` (if Jonah left) or `will` (met at P0
 | Rule | What it means |
 |---|---|
 | **Reading level: grades 5–6** | Sentences of 15 words or fewer. Question ≤ 25 words, each answer ≤ 15 words, notebook card ≤ 50 words. Everyday words, no jargon. |
-| **One science word per moment** | Shown in **bold** with a plain definition. All 7 words collect in a **Science Glossary** page. |
+| **A few science words per moment** | Each in **bold** with a plain definition. Most moments have one or two; the atom and rust moments have three, because the class needs those pairs (D23). All 13 words collect in a **Science Glossary** page. |
 | **History Glossary** | Texian: an English-speaking settler in Mexican Texas. · Tejano / Tejana: a Mexican Texan man / woman. · Teniente: Spanish for lieutenant, an army officer. · Béxar: the town we now call San Antonio. · Washington-on-the-Brazos: the town where Texas declared independence. · Siege: when an army surrounds a place so no one can leave safely. · Courier: a rider who carries messages. · Dispatch: an official message. · Ford: a shallow place where people can walk across a river. Each term is underlined on first use; tap to see the meaning. |
 | **Figure it out, don't memorize** | The right answer can be worked out from the picture on screen plus the hints. Wrong answers are real misconceptions, not jokes. |
 | **Picture first** | Each puzzle opens on a picture of the problem (props D-11 to D-17, or the scene). Each answer has a small icon as well as words. |
@@ -492,44 +495,50 @@ Each block has the exact player text. ✓ = correct, ✗ = wrong (with the "here
 
 ---
 
-#### 🧪 CHEM_INDICATOR · Acid or Base? *(tutorial, in the lab)*
-**Question:** One of these jars holds an acid. How can you find it safely?
-- **A ✓** Add a few drops of red cabbage juice. Look for pink.
-- **B ✗** Taste each one. → ⚠️ **Never taste lab chemicals!**
-- **X ✗** Sniff each jar up close. → ⚠️ **Never sniff chemicals up close.**
+#### 🧪 CHEM_INDICATOR · Element or Compound? *(tutorial, in the lab)*
+**Question:** The lab team labeled three jars. Which jar holds an element?
+- **A ✓** Fe — iron.
+- **B ✗** H₂O — water. → Two capital letters, H and O. That's two elements joined: a compound.
+- **X ✗** NaCl — table salt. → Na is one symbol, Cl is another. Two elements make a compound.
 
-**Hint 1:** Some plant juices change color when they touch an acid.
-**Hint 2:** Red cabbage juice turns pink in acids.
+**Hint 1:** Count the capital letters. Each capital letter starts a new element.
+**Hint 2:** Check the periodic table. Which jar has just one symbol?
 
-**Notebook card:** **Indicator**: something that changes color to show acids and bases. Red cabbage juice turns pink in acids, like vinegar. It turns blue-green in bases, like baking soda water. ✔ *Known in 1836* (Robert Boyle used plant juices this way in the 1660s.)
+**Lit up on the periodic table:** Fe, H, O, Na, Cl
 
-**Try it with an adult:** An adult pours hot water over chopped red cabbage. Let it cool and save the purple juice. Add some to vinegar, then to baking soda water. Watch the colors!
-
----
-
-#### 🧪 CHEM_POWDER · Wet Powder *(Gonzales)*
-**Question:** The settlers' gunpowder got damp in the river crossing. Someone wants to dry it by the campfire. What's the safe way?
-- **A ✗** Dry it next to the campfire. → ⚠️ **Never! Powder near fire can explode.**
-- **B ✗** Pour dry powder on top. → The wet powder underneath still won't burn.
-- **X ✓** Spread it out thin to dry in the sun, far from any fire.
-
-**Hint 1:** Fire needs three things. Water is taking away one of them.
-**Hint 2:** What dries things safely, without a flame?
-
-**Notebook card:** **Fire triangle**: fire needs fuel, oxygen and heat. Take one away and it stops. Gunpowder carries its own oxygen inside. Water soaks up the heat, so wet powder can't get hot enough to burn. ✔ *Known in 1836* (the name "fire triangle" came later)
+**Notebook card:** **Element**: a pure substance made of one kind of atom. Its symbol has one capital letter, like Fe or Na. **Compound**: a pure substance made of two or more elements. They are joined together, like in H₂O or NaCl. ✔ *Known in 1836* (letter symbols came in 1813)
 
 ---
 
-#### 🧪 CHEM_INK · Secret Message *(Béxar)*
-**Question:** You need to warn Josefa. Soldiers read every note. How do you hide your message?
-- **A ✗** Write it in plain water. → Water dries and leaves nothing to read.
-- **B ✓** Write it in lemon juice. Josefa can warm the paper to read it.
-- **X ✗** Write it in ink, but very small. → The soldiers can still read it.
+#### 🧪 CHEM_POWDER · Drying the Powder *(Gonzales)*
+**Setup:** You spread the wet powder thin to dry in the sun, far from any fire. ⚠️ **Never dry powder near a flame.**
 
-**Hint 1:** Some juices are invisible when dry, but change when they get hot.
-**Hint 2:** Think of a sour fruit.
+**Question:** As the powder dries, the water leaves it. What kind of change is that?
+- **A ✗** A chemical change. The powder became something new. → No. It's still the same powder.
+- **B ✗** No change at all. → Water leaving is a change. It just doesn't make anything new.
+- **X ✓** A physical change. The water dries up, but the powder is still powder.
 
-**Notebook card:** **Chemical change**: when a substance turns into something new. Dry lemon juice is invisible. Heat changes it and turns it brown before the paper browns. That's invisible ink! ✔ *Known in 1836*
+**Hint 1:** Did anything new get made, or did the water just leave?
+**Hint 2:** Melting, freezing and drying change how something looks, not what it is.
+
+**Notebook card:** **Physical change**: a change in size, shape or state. No new substance is made. Drying, melting and freezing are physical changes. **Chemical change**: a change that makes a new substance. Burning is a chemical change. ✔ *Known in 1836*
+
+**Try it with an adult:** Put an ice cube on a plate. Watch it melt, then let the water dry up. Still water the whole time: physical changes!
+
+---
+
+#### 🧪 CHEM_INK · The Brown Words *(Béxar)*
+**Setup:** You write your warning to Josefa in lemon juice. When it dries, the page looks blank.
+
+**Question:** Josefa will warm the paper, and brown words will appear. What kind of change is that?
+- **A ✗** Physical. The juice just dried out. → Drying was physical. But turning brown makes something new.
+- **B ✓** Chemical. The heat turns the juice into a new, brown substance.
+- **X ✗** No change. The words were brown all along. → They were invisible. The heat makes them brown.
+
+**Hint 1:** A new color can be a sign that something new was made.
+**Hint 2:** Signs of a chemical change: new color, gas bubbles, a new smell, heat or light.
+
+**Notebook card:** **Signs of a chemical change**: new color, gas bubbles, new smell, or heat and light. Heat turns dry lemon juice into a new brown substance. You can't turn it back into juice. That's how invisible ink works! ✔ *Known in 1836*
 
 **Try it with an adult:** Write with lemon juice and a cotton swab. Let it dry. An adult presses the paper with a warm iron, no steam, until the words turn brown.
 
@@ -548,33 +557,52 @@ Each block has the exact player text. ✓ = correct, ✗ = wrong (with the "here
 
 ---
 
-#### 🧪 CHEM_WATER · Muddy Water *(Runaway Scrape)*
-**Question:** Families are drinking muddy river water, and kids are getting sick. How can you make it safer?
-- **A ✗** Strain it through a cloth. → That removes mud, but the water can still make people sick.
-- **B ✗** Just boil it, mud and all. → Boiling helps, but the mud is still there.
-- **X ✓** Let the mud settle. Pour it through sand and charcoal. Then boil it.
+#### 🧪 CHEM_WATER · Count the Atoms *(Runaway Scrape)*
+**Setup:** You let the mud settle and pour it through sand and charcoal. Then you boil it. The lab team sends a question.
 
-**Hint 1:** Mud and sickness are two different problems. You need to fix both.
-**Hint 2:** One step traps the dirt. Another step makes it safer to drink.
+**Question:** The lab writes two water molecules as 2H₂O. How many atoms is that in all?
+- **A ✗** 3. → That's one molecule: 2 H + 1 O. The big 2 in front means two molecules.
+- **B ✗** 4. → You counted the hydrogen. Don't forget the oxygen!
+- **X ✓** 6. Two molecules, each with 2 H and 1 O: 4 hydrogen + 2 oxygen.
 
-**Notebook card:** **Filter**: something that lets water through but traps dirt. Sand and gravel trap mud. Charcoal grabs smells and some chemicals. Boiling makes water safer. Today we know it kills germs. ✔ *Filtering and boiling: known in 1836* · ✖ *Why boiling works (germs): 1860s–1870s*
+**Hint 1:** The big number in front counts the molecules. The small number counts atoms in one molecule.
+**Hint 2:** Count one H₂O first. Then multiply by the big number.
 
-**Try it with an adult:** An adult cuts a plastic bottle in half. Layer gravel, sand and aquarium charcoal inside. Pour muddy water through and watch it come out clearer. ⚠️ Don't drink it!
+**Lit up on the periodic table:** H, O
+
+**Notebook card:** **Coefficient**: the big number in front. It tells how many molecules. **Subscript**: the small number after a symbol. It tells how many of that atom are in one molecule. No subscript means 1. **Capital letter**: each one starts a new element. 2H₂O = 4 H + 2 O = 6 atoms. ✔ *Known in 1836* (numbers were written above the line back then; below the line came later)
 
 ---
 
-#### 🧪 CHEM_BATTERY · Make Electricity *(Houston's camp)*
-**Question:** The Chrono-Compass is running out of power. How can you make electricity in 1836?
-- **A ✗** Rub it with a wool blanket. → That only makes a tiny spark of static.
-- **B ✓** Stack copper coins and iron washers, with salty wet cloth between them.
-- **X ✗** Stack only copper coins, with salty wet cloth between them. → You need two different metals.
+#### 🧪 CHEM_BATTERY · Balance the Rust *(Houston's camp)*
+**Setup:** You stack copper coins, iron washers and salty cloth. It charges the compass! But the iron washers start to rust.
 
-**Hint 1:** Two different metals plus salt water can make electricity.
-**Hint 2:** Copper coins and iron washers are easy to find in camp.
+**Question:** Does any iron or oxygen go missing? Count the atoms on each side of the arrow.
 
-**Notebook card:** **Battery**: something that turns chemical energy into electricity. Two different metals in salt water react and push electricity through a wire. Volta built the first battery in 1800 from copper and zinc. Copper and iron work too, just more weakly. ✔ *Known in 1836*
+**Counting screen** (§5b). Equation: **4Fe + 3O₂ → 2Fe₂O₃**
 
-**Try it with an adult:** Push a copper coin and a galvanized (zinc-coated) nail into each of 3 or 4 lemons. Link them in a chain with wires. Add a red LED, long leg toward the copper. It may glow dimly. Throw the lemons away after.
+| Element | Reactants | Products | Hint if the left box is wrong | Hint if the right box is wrong |
+|---|---|---|---|---|
+| Fe (iron) | **4** | **4** | 4Fe means 4 iron atoms. | The 2 in front multiplies everything in Fe₂O₃. |
+| O (oxygen) | **6** | **6** | 3O₂ means 3 molecules with 2 oxygen atoms each. | Each Fe₂O₃ has 3 oxygen atoms. There are 2 of them. |
+
+Rowan: the Fe row is filled in for her.
+
+**When solved:** 4 = 4 and 6 = 6. Balanced! Not one atom was made or lost. They just moved around.
+
+**After two wrong checks** (the right numbers fill in):
+- Left side: 4Fe is 4 iron atoms. 3O₂ is 3 × 2 = 6 oxygen atoms.
+- Right side: 2Fe₂O₃ has 2 × 2 = 4 iron atoms. It has 2 × 3 = 6 oxygen atoms.
+- 4 = 4 and 6 = 6. The atoms just moved around. That's conservation of mass!
+
+**Hint 1:** Multiply the coefficient (big number) by the subscript (small number).
+**Hint 2:** For 2Fe₂O₃: iron is 2 × 2. Oxygen is 2 × 3.
+
+**Lit up on the periodic table:** Fe, O
+
+**Notebook card:** **Reactants**: the substances you start with, on the left of the arrow. **Products**: the new substances made, on the right. **Law of conservation of mass**: atoms are never made or destroyed in a reaction. So both sides always have the same atoms. ✔ *Known in 1836* (Lavoisier, 1789)
+
+**Try it with an adult:** Put a spoon of baking soda in a zip bag. Stand a little cup of vinegar inside. Seal the bag and weigh it. Tip the cup over and let it fizz. Weigh it again: the same!
 
 ---
 
@@ -592,6 +620,8 @@ Each block has the exact player text. ✓ = correct, ✗ = wrong (with the "here
 **Try it with an adult:** In the next thunderstorm, stay inside. Count from lightning to thunder. Then divide by 5.
 
 ---
+
+**D23 (4 Dec 2026):** the five chemistry moments above were rewritten so the game covers the class assignment: elements vs compounds, counting atoms, physical vs chemical changes, and conservation of mass with one balanced equation. The puzzle ids are unchanged. The old words are in git history (and in the draft, `docs/SCIENCE_REWRITE_DRAFT.md`).
 
 **Teacher check:** before release, a science teacher should confirm each card's accuracy and wording, and map each moment to the class's standards (for example, Texas middle-school TEKS on physical vs. chemical changes, mixtures, energy and waves).
 

@@ -161,6 +161,27 @@ export const ARCHIVE = {
   rowanOnly: 'Only Rowan can find this.',
 };
 
+/** The periodic table pop-up and the counting screen (D23). */
+export const PERIODIC = {
+  button: 'Periodic table',
+  title: 'Periodic Table',
+  close: 'Close',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  note: 'Each element has one symbol: one capital letter, sometimes with a small letter after it. Lit-up squares are in this puzzle.',
+  known: '✖ The periodic table: 1869. The lab team sent this one from the future.',
+};
+export const TALLY = {
+  element: 'Element',
+  reactants: 'Reactants (left)',
+  products: 'Products (right)',
+  check: 'Check',
+  filled: 'Filled in for you',
+  more: (s: string, side: string) => `More ${s} atoms on the ${side}`,
+  less: (s: string, side: string) => `Fewer ${s} atoms on the ${side}`,
+  keys: 'Left and right pick a box. Up and down change the number.',
+};
+
 export const NOTEBOOK = {
   heading: (x: number) => `SCIENCE NOTEBOOK · ${x} / 7`,
   sub: 'Field Rule #1: Only use science people already knew in 1836.',

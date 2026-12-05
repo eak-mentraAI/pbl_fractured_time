@@ -1,6 +1,6 @@
 # Science puzzle rewrite — DRAFT for review (D23)
 
-**Status: draft only. Nothing in the game has changed.** When the owner, a parent and the science teacher OK these words, they replace the matching blocks in [GAME_STATE.md §5c](GAME_STATE.md) and the game is updated to match.
+**Status: built (4 Dec 2026).** The game now uses these puzzles. The exact words players see are in [GAME_STATE.md §5c](GAME_STATE.md); a few sentences were shortened there to fit the reading-level rule. This draft is kept for the review history.
 
 ## Why
 

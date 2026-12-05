@@ -1,5 +1,6 @@
 // Readability of the science text (GAME_STATE §5c "Accessibility rules", §11 check 10). Pure.
 import type { ContentPack, Puzzle } from '../content/schema';
+import { isTally } from '../content/schema';
 
 const WORD = /[A-Za-z0-9][A-Za-z0-9'’-]*/g;
 
@@ -36,15 +37,21 @@ export function fkGrade(text: string): number {
 
 /** The player text of one science moment, by part (§5c). */
 export function sciencePlayerText(p: Puzzle): { part: string; text: string; maxWords?: number }[] {
-  const out: { part: string; text: string; maxWords?: number }[] = [{ part: 'question', text: p.question, maxWords: 25 }];
-  for (const slot of ['A', 'B', 'X'] as const) {
+  const out: { part: string; text: string; maxWords?: number }[] = [];
+  if (p.setup) out.push({ part: 'setup', text: p.setup, maxWords: 25 });
+  out.push({ part: 'question', text: p.question, maxWords: 25 });
+  if (isTally(p)) {
+    for (const r of p.tally.rows) out.push({ part: `${r.symbol} hints`, text: `${r.hintLeft} ${r.hintRight}` });
+    out.push({ part: 'solved', text: p.tally.solved }, { part: 'explain', text: p.tally.explain.join(' ') });
+  } else for (const slot of ['A', 'B', 'X'] as const) {
     const a = p.answers[slot];
     out.push({ part: `answer ${slot}`, text: a.text, maxWords: 15 });
     if (a.why) out.push({ part: `answer ${slot} why`, text: a.why });
     if (a.warn) out.push({ part: `answer ${slot} ⚠️`, text: a.warn });
   }
   p.hints.forEach((h, i) => out.push({ part: `hint ${i + 1}`, text: h }));
-  out.push({ part: 'notebook card', text: `${p.noteWord}: ${p.noteCard}`, maxWords: 50 });
+  const card = [`${p.noteWord}: ${p.noteCard}`, ...(p.moreTerms ?? []).map((t) => `${t.word}: ${t.card}`)].join(' ');
+  out.push({ part: 'notebook card', text: card, maxWords: 50 });
   if (p.tryAtHome) out.push({ part: 'try it with an adult', text: p.tryAtHome });
   return out;
 }
@@ -91,7 +98,7 @@ export function checkSafetyLines(pack: ContentPack, gameStateMd: string): Readab
     for (const slot of ['A', 'B', 'X'] as const) {
       const row = block.match(new RegExp(`^- \\*\\*${slot} [^*]*\\*\\*.*$`, 'm'))?.[0] ?? '';
       const docWarn = row.match(/⚠️ \*\*(.+?)\*\*/)?.[1];
-      const dataWarn = p.answers[slot].warn;
+      const dataWarn = isTally(p) ? undefined : p.answers[slot].warn;
       if (docWarn && dataWarn !== docWarn) issues.push({ puzzle: p.id, part: `answer ${slot}`, msg: `unsafe answer needs the ⚠️ line "${docWarn}"` });
       if (!docWarn && dataWarn) issues.push({ puzzle: p.id, part: `answer ${slot}`, msg: `⚠️ line "${dataWarn}" is not in GAME_STATE §5c` });
     }

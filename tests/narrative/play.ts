@@ -5,7 +5,7 @@ import type { CharacterId, RunMode } from '../../src/content/schema';
 
 export type Script = {
   choices?: Record<string, string>; // choice node id → option id ('timeout' for a timeout)
-  answers?: Record<string, string[]>; // puzzle id → answers in order (default: the correct one)
+  answers?: Record<string, string[]>; // puzzle id → answers in order (default: the correct one); the counting screen takes 'right' / 'wrong'
   qte?: Record<string, boolean[]>; // qte id → results per attempt (default: success)
   prompts?: Record<string, boolean>; // prompt/content note node id → yes/no (default yes)
   recovery?: boolean; // use a second chance when offered (default false)
@@ -48,7 +48,15 @@ export function play(character: CharacterId, mode: RunMode, script: Script, opts
       case 'science': {
         const list = script.answers?.[q.puzzle.id];
         const used = s.interaction!.answers.length;
-        const correct = (['A', 'B', 'X'] as const).find((k) => pack.puzzles[q.puzzle.id as keyof typeof pack.puzzles].answers[k].verdict === 'correct')!;
+        const t = q.puzzle.tally;
+        if (t) {
+          // The counting screen (D23): the right counts, or every box left at 0.
+          const counts = (list?.[used] ?? 'right') === 'wrong' ? t.answer.map(() => 0) : t.answer;
+          r = step(pack, s, { type: 'tallied', counts }, opts);
+          break;
+        }
+        const pz = pack.puzzles[q.puzzle.id as keyof typeof pack.puzzles];
+        const correct = 'answers' in pz ? (['A', 'B', 'X'] as const).find((k) => pz.answers[k].verdict === 'correct')! : 'A';
         const a = (list?.[used] ?? correct) as 'A' | 'B' | 'X';
         r = step(pack, s, { type: 'answered', answerId: a }, opts);
         break;

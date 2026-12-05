@@ -123,13 +123,11 @@ export const nodes: StoryNode[] = [
       lines: ls('CHEM_BATTERY.fail', [
         // A science result's lines read the state from BEFORE the answer's effects (engine, GAME_STATE §4), so
         // supplies here is the kit as it was when you answered: "kit had something" is exact.
-        n(
-          'Nothing. But the copper wire and salt in your kit give a small charge. Two different metals would do more.',
-          {
-            when: gte('supplies', 1),
-          },
-        ),
-        n('The compass stays dim. Two different metals in salt water would have done it.', {
+        // D23: the battery is built in the puzzle's setup; a wrong count means the lab plays it safe.
+        n("You lose count, so the lab plays it safe. They draw a small charge from the spare wire in your kit.", {
+          when: gte('supplies', 1),
+        }),
+        n("You lose count, so the lab won't risk the battery. The compass stays dim.", {
           when: lt('supplies', 1),
         }),
         vegaLab('We have you! A window opens tomorrow afternoon, in the oak grove between the armies.'),

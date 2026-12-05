@@ -104,8 +104,14 @@ describe('D22: the secret journal page', async () => {
     const e = [...r.trail].reverse().find((q) => q.kind === 'ending');
     return e?.kind === 'ending' ? e.recap : null;
   };
-  const right = (id: string) => (['A', 'B', 'X'] as const).find((k) => pack.puzzles[id as keyof typeof pack.puzzles].answers[k].verdict === 'correct')!;
-  const wrong = (id: string) => (['A', 'B', 'X'] as const).find((k) => pack.puzzles[id as keyof typeof pack.puzzles].answers[k].verdict === 'wrong')!;
+  const pick = (id: string, v: 'correct' | 'wrong') => {
+    const pz = pack.puzzles[id as keyof typeof pack.puzzles];
+    // The counting screen (D23) takes 'right' / 'wrong'.
+    if (!('answers' in pz)) return v === 'correct' ? 'right' : 'wrong';
+    return (['A', 'B', 'X'] as const).find((k) => pz.answers[k].verdict === v)!;
+  };
+  const right = (id: string) => pick(id, 'correct');
+  const wrong = (id: string) => pick(id, 'wrong');
   // Miss the first try on some puzzles: a wrong answer, then the right one.
   const miss = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, [wrong(id), right(id)]]));
 

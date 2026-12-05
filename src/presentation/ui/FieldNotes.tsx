@@ -209,8 +209,10 @@ function Archive({ m, pack }: { m: UiModel; pack: ContentPack }) {
 
 function Notebook({ m, pack }: { m: UiModel; pack: ContentPack }) {
   const s = m.session;
-  const have = new Set(s ? s.state.science_notes : m.profile.notesSeen);
-  const ever = new Set(m.profile.notesSeen);
+  // Only notes still in the game count (D23 renamed five; older saves may hold the old names).
+  const known = new Set(Object.values(pack.puzzles).map((p) => p.note as string));
+  const have = new Set((s ? s.state.science_notes : m.profile.notesSeen).filter((n) => known.has(n)));
+  const ever = new Set(m.profile.notesSeen.filter((n) => known.has(n)));
   const stars = new Set(
     (s?.logs.puzzleLog ?? []).filter((p) => p.firstTry && p.result === 'correct').map((p) => p.puzzleId),
   );
@@ -236,6 +238,11 @@ function Notebook({ m, pack }: { m: UiModel; pack: ContentPack }) {
             <p>
               <b>{pz.noteWord}</b>: {pz.noteCard}
             </p>
+            {pz.moreTerms?.map((x) => (
+              <p key={x.word}>
+                <b>{x.word}</b>: {x.card}
+              </p>
+            ))}
             <p class="known">{pz.known}</p>
             {pz.tryAtHome && (
               <div class="try-home">
@@ -254,12 +261,14 @@ function Glossary({ pack }: { pack: ContentPack }) {
     <div class="glossary">
       <h3>Science Glossary</h3>
       <dl>
-        {Object.values(pack.puzzles).map((pz) => (
-          <div key={pz.id}>
-            <dt>{pz.noteWord}</dt>
-            <dd>{pz.noteCard.split('. ')[0]?.replace(/\.$/, '')}.</dd>
-          </div>
-        ))}
+        {Object.values(pack.puzzles).flatMap((pz) =>
+          [{ word: pz.noteWord, card: pz.noteCard }, ...(pz.moreTerms ?? [])].map((x) => (
+            <div key={x.word}>
+              <dt>{x.word}</dt>
+              <dd>{x.card.split('. ')[0]?.replace(/\.$/, '')}.</dd>
+            </div>
+          )),
+        )}
       </dl>
       <h3>History Glossary</h3>
       <dl>

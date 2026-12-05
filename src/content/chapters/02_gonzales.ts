@@ -183,7 +183,8 @@ export const nodes: StoryNode[] = [
     },
     onWrong: {
       lines: ls('CHEM_POWDER.fail', [
-        extra('Townswoman', 'Mercy, not near my fire! Spread it thin in the sun, child. Far from any flame.'),
+        // D23: the puzzle now asks what kind of change drying is.
+        extra('Townswoman', "Something new? It's the same powder, child, just drier. Odd thing to say."),
       ]),
       to: [
         { when: is('gonzales_choice', 'cannon'), to: 'C1_CANNON' },

@@ -344,9 +344,9 @@ for (const phone of PHONES) {
               await page.waitForTimeout(800);
               await audit('science question');
             }
-            const pz = r.puzzle as { answers: { slot: string; eliminated: boolean }[] };
+            const pz = r.puzzle as { answers: { slot: string; eliminated: boolean }[]; tally?: unknown };
             const free = pz.answers.filter((a) => !a.eliminated);
-            const answer = page.getByTestId(`answer-${free[0]!.slot}`);
+            const answer = page.getByTestId(pz.tally ? 'tally-check' : `answer-${free[0]!.slot}`);
             await answer.scrollIntoViewIfNeeded();
             await answer.tap();
             await page.waitForTimeout(150);

@@ -322,10 +322,10 @@ describe('static checks: 8, 10, T3', () => {
   const root = join(import.meta.dirname, '..', '..');
   const gameState = readFileSync(join(root, 'docs', 'GAME_STATE.md'), 'utf8');
 
-  it('check 10: only the two locked 16-word sentences are over the limits', () => {
+  it('check 10: only the locked 16-word sentence is over the limits', () => {
+    // The old battery try-at-home (also 16 words) went with the D23 rewrite.
     expect(checkReadability(pack).map((i) => `${i.puzzle}: ${i.msg.split(':')[0]}`)).toEqual([
       'CHEM_INK: sentence of 16 words (max 15)',
-      'CHEM_BATTERY: sentence of 16 words (max 15)',
     ]);
     expect(fkGrade('The cat sat on the mat. It was warm.')).toBeLessThan(2);
     expect(fkGrade('Electrochemical considerations notwithstanding, institutional implementation necessitates comprehensive evaluation.')).toBeGreaterThan(12);
@@ -336,9 +336,9 @@ describe('static checks: 8, 10, T3', () => {
   it('check 10: every unsafe answer carries its exact ⚠️ line from §5c', () => {
     expect(checkSafetyLines(pack, gameState)).toEqual([]);
     const p = structuredClone(pack);
-    delete p.puzzles.CHEM_POWDER.answers.A.warn;
-    p.puzzles.CHEM_INK.answers.A.warn = 'Never write in water!';
-    expect(checkSafetyLines(p, gameState).map((i) => `${i.puzzle} ${i.part}`)).toEqual(['CHEM_POWDER answer A', 'CHEM_INK answer A']);
+    const ink = p.puzzles.CHEM_INK;
+    if ('answers' in ink) ink.answers.A.warn = 'Never write in water!';
+    expect(checkSafetyLines(p, gameState).map((i) => `${i.puzzle} ${i.part}`)).toEqual(['CHEM_INK answer A']);
   });
 
   it('T3: the §5e wording is in the records, and journal text exists', () => {

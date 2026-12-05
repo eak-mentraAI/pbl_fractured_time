@@ -358,7 +358,8 @@ export const nodes: StoryNode[] = [
     },
     onWrong: {
       lines: ls('CHEM_WATER.fail', [
-        n('Families keep drinking muddy water. You share clean cloth and salt where you can.'),
+        // D23: the puzzle now counts atoms in 2H₂O; a wrong count lets the pot boil over.
+        n('You lose count, and the pot boils over. Some of the clean water is lost.'),
         extra('Grandmother', 'Let it settle. Sand and charcoal. Then boil. That is how my mother did it.'),
       ]),
       to: 'M3_EXIT',

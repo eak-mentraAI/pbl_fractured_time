@@ -1,5 +1,6 @@
 // Static checks over the content pack (TECH_SPEC §15 T1, T2 and GAME_STATE §11 checks 1, 12, 15). Pure.
 import type { Branch, Condition, ContentPack, Effect, Line, Next, StoryNode } from '../content/schema';
+import { isTally } from '../content/schema';
 import { CAST_FACES } from './lines';
 import { STATE_KEYS } from './state';
 import { raisesRipples } from './effects';
@@ -203,6 +204,7 @@ export function checkStructure(pack: ContentPack, assetIds: Set<string> | null):
   // 15. correct-answer slots: at most 3 of 7 in any slot
   const slots: Record<string, number> = {};
   for (const p of Object.values(pack.puzzles)) {
+    if (isTally(p)) continue;
     const c = (['A', 'B', 'X'] as const).find((k) => p.answers[k].verdict === 'correct')!;
     slots[c] = (slots[c] ?? 0) + 1;
   }

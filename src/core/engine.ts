@@ -15,6 +15,7 @@ import type {
   StoryNode,
   CharacterId,
 } from '../content/schema';
+import { isTally } from '../content/schema';
 import { evaluate } from './conditions';
 import { applyEffects, raisesRipples, type StateChange } from './effects';
 import { resolveLines, substitute } from './lines';
@@ -39,8 +40,22 @@ export type ResolvedPuzzle = {
   title: string;
   picture: string;
   question: string;
+  setup?: string;
   answers: { slot: AnswerSlot; text: string; ripple: boolean; eliminated: boolean }[];
   hints: string[];
+  /** Symbols to light up on the periodic table. */
+  elements: string[];
+  /** The counting screen (D23). Rows are filled left, right, left, right… in `counts` order. */
+  tally?: {
+    equation: string;
+    rows: { symbol: string; name: string }[];
+    /** Right counts, flattened; the shell shows them only for `filled` rows. */
+    answer: number[];
+    /** Rows filled in for the player (Rowan). */
+    filled: number[];
+    /** The counts from the wrong first check, kept in the boxes. */
+    last?: number[];
+  };
 };
 
 export type Request =
@@ -56,7 +71,7 @@ export type Request =
       puzzle: ResolvedPuzzle;
       attempt: 1 | 2;
       hintsShown: number;
-      feedback?: { slot: string; why?: string; warn?: string };
+      feedback?: { slot: string; why?: string; warn?: string; cells?: { index: number; hint: string }[] };
     }
   | {
       kind: 'scienceResult';
@@ -73,6 +88,7 @@ export type Request =
       warn?: string;
       noteWord: string;
       noteCard: string;
+      moreTerms: { word: string; card: string }[];
       known: string;
       tryAtHome?: string;
       practice: boolean;
@@ -90,6 +106,8 @@ export type Event =
   | { type: 'opened' }
   | { type: 'hintRequested' }
   | { type: 'answered'; answerId: AnswerSlot }
+  /** The counting screen's Check (D23): atoms per element, left then right, row by row. */
+  | { type: 'tallied'; counts: number[] }
   | { type: 'qteResult'; success: boolean }
   | { type: 'recoveryAnswer'; use: boolean };
 
@@ -216,7 +234,7 @@ export function step(pack: ContentPack, session: Session, ev: Event, opts: RunOp
         kind: 'puzzle',
         attempt: 1,
         hintsShown: 0,
-        eliminated: s.state.character_id === 'rowan' ? [pz.rowanEliminates] : [],
+        eliminated: s.state.character_id === 'rowan' && !isTally(pz) ? [pz.rowanEliminates] : [],
         answers: [],
       };
       s.phase = { p: 'puzzle' };
@@ -232,13 +250,26 @@ export function step(pack: ContentPack, session: Session, ev: Event, opts: RunOp
         save = true;
         break;
       }
-      if (ev.type !== 'answered') throw bad();
-      if (it.eliminated.includes(ev.answerId) || it.answers.includes(ev.answerId)) throw new Error('Answer not available');
-      it.answers.push(ev.answerId);
-      const verdict = pz.answers[ev.answerId].verdict;
+      let verdict: 'correct' | 'ripple' | 'wrong';
+      let feedback: string;
+      if (isTally(pz)) {
+        if (ev.type !== 'tallied') throw bad();
+        const want = tallyAnswer(pz.tally);
+        if (ev.counts.length !== want.length || !ev.counts.every((n) => Number.isInteger(n) && n >= 0 && n <= 99)) throw new Error('Bad counts');
+        const counts = ev.counts.map((n, i) => (tallyFilled(pz, s).includes(Math.floor(i / 2)) ? want[i]! : n));
+        it.answers.push(counts.join(','));
+        verdict = counts.every((n, i) => n === want[i]) ? 'correct' : 'wrong';
+        feedback = 'tally';
+      } else {
+        if (ev.type !== 'answered') throw bad();
+        if (it.eliminated.includes(ev.answerId) || it.answers.includes(ev.answerId)) throw new Error('Answer not available');
+        it.answers.push(ev.answerId);
+        verdict = pz.answers[ev.answerId].verdict;
+        feedback = ev.answerId;
+      }
       if (verdict === 'wrong' && it.attempt === 1) {
         it.attempt = 2;
-        it.feedback = ev.answerId;
+        it.feedback = feedback;
         it.hintsShown = Math.max(it.hintsShown, 1); // the "here's why" line comes with Hint 1
         save = true;
         break;
@@ -493,6 +524,15 @@ export function visibleOptions(s: Session, node: ChoiceNode): ChoiceOption[] {
   return out;
 }
 
+/** The counting screen's right counts, flattened: row 0 left, row 0 right, row 1 left… */
+export function tallyAnswer(t: { rows: { left: number; right: number }[] }): number[] {
+  return t.rows.flatMap((r) => [r.left, r.right]);
+}
+/** Rows filled in for the player: Rowan's one row (her version of crossing an answer out). */
+function tallyFilled(pz: Puzzle, s: Session): number[] {
+  return isTally(pz) && s.state.character_id === 'rowan' ? [pz.tally.rowanRow] : [];
+}
+
 function resolvePuzzle(pack: ContentPack, s: Session, pz: Puzzle, verdict: 'correct' | 'ripple' | 'wrong', changes: StateChange[]): void {
   const it = s.interaction!;
   const me = s.state.character_id;
@@ -622,18 +662,52 @@ export function derive(pack: ContentPack, s: Session, opts: RunOptions): Request
         discipline: pz.discipline,
         title: pz.title,
         picture: pz.picture,
+        setup: pz.setup,
         question: pz.question,
-        answers: (['A', 'B', 'X'] as const).map((slot) => ({
-          slot,
-          text: pz.answers[slot].text,
-          ripple: pz.answers[slot].verdict === 'ripple',
-          eliminated: it?.eliminated.includes(slot) || it?.answers.includes(slot) || false,
-        })),
+        answers: isTally(pz)
+          ? []
+          : (['A', 'B', 'X'] as const).map((slot) => ({
+              slot,
+              text: pz.answers[slot].text,
+              ripple: pz.answers[slot].verdict === 'ripple',
+              eliminated: it?.eliminated.includes(slot) || it?.answers.includes(slot) || false,
+            })),
         hints: pz.hints.slice(0, it?.hintsShown ?? 0),
+        elements: pz.elements ?? [],
       };
+      const lastCounts = isTally(pz) && it?.answers.length ? it.answers[it.answers.length - 1]!.split(',').map(Number) : undefined;
+      if (isTally(pz))
+        resolved.tally = {
+          equation: pz.tally.equation,
+          rows: pz.tally.rows.map((r) => ({ symbol: r.symbol, name: r.name })),
+          answer: tallyAnswer(pz.tally),
+          filled: tallyFilled(pz, s),
+          last: lastCounts,
+        };
       if (ph.p === 'puzzleDone') {
         const last = s.logs.puzzleLog[s.logs.puzzleLog.length - 1]!;
         const chosen = last.answers[last.answers.length - 1]!;
+        if (isTally(pz)) {
+          const t = pz.tally;
+          return {
+            kind: 'scienceResult',
+            stage,
+            puzzleId: pz.id,
+            discipline: pz.discipline,
+            result: ph.result,
+            star: last.firstTry,
+            chosen,
+            correctSlot: 'tally',
+            correctText: `${t.equation}: ${t.rows.map((r) => `${r.symbol} ${r.left} = ${r.right}`).join(' · ')}`,
+            explain: ph.result === 'wrong' ? t.explain.join(' ') : t.solved,
+            noteWord: pz.noteWord,
+            noteCard: pz.noteCard,
+            moreTerms: pz.moreTerms ?? [],
+            known: pz.known,
+            tryAtHome: pz.tryAtHome,
+            practice: !!pz.practice,
+          };
+        }
         const correctSlot = (['A', 'B', 'X'] as const).find((k) => pz.answers[k].verdict === 'correct')!;
         const a = pz.answers[chosen as AnswerSlot];
         return {
@@ -650,9 +724,28 @@ export function derive(pack: ContentPack, s: Session, opts: RunOptions): Request
           warn: a.warn,
           noteWord: pz.noteWord,
           noteCard: pz.noteCard,
+          moreTerms: pz.moreTerms ?? [],
           known: pz.known,
           tryAtHome: pz.tryAtHome,
           practice: !!pz.practice,
+        };
+      }
+      if (isTally(pz)) {
+        const want = tallyAnswer(pz.tally);
+        const cells =
+          it.feedback && lastCounts
+            ? lastCounts.flatMap((n, i) => {
+                const row = pz.tally.rows[Math.floor(i / 2)]!;
+                return n === want[i] ? [] : [{ index: i, hint: i % 2 ? row.hintRight : row.hintLeft }];
+              })
+            : undefined;
+        return {
+          kind: 'science',
+          stage,
+          puzzle: resolved,
+          attempt: it.attempt,
+          hintsShown: it.hintsShown,
+          feedback: cells ? { slot: 'tally', cells } : undefined,
         };
       }
       const fb = it.feedback ? pz.answers[it.feedback as AnswerSlot] : undefined;

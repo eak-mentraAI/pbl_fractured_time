@@ -91,7 +91,7 @@ describe('§5 S2 S_EXTRACT retry ladder', () => {
 
 describe('§4 science result lines read the state before the answer', () => {
   it('CHEM_BATTERY ✗ with exactly 1 kit item shows the "had supplies" line', () => {
-    const r = play('morgan', 'demo', { answers: { CHEM_BATTERY: ['A', 'X'] } });
+    const r = play('morgan', 'demo', { answers: { CHEM_BATTERY: ['wrong', 'wrong'] } });
     const atPuzzle = r.steps.find((x) => x.request.kind === 'science' && x.request.puzzle.id === 'CHEM_BATTERY')!;
     expect(atPuzzle.session.state.supplies).toBe(1);
     const i = r.trail.findIndex((q) => q.kind === 'scienceResult' && q.puzzleId === 'CHEM_BATTERY');

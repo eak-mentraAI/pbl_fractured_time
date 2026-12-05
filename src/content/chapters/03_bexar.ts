@@ -196,9 +196,11 @@ export const nodes: StoryNode[] = [
     },
     onWrong: {
       lines: ls('CHEM_INK.fail', [
-        n('The soldier reads your note, laughs, and keeps it.'),
+        // D23: the puzzle now asks what kind of change the brown words are.
+        n('You stop to puzzle it out, and the water boy gets nervous.'),
+        extra('Water boy', 'Too strange. I will not carry this one.'),
         // NOTE: the script names him WATER BOY in the lead-in and WATER SELLER here; kept as written.
-        extra('Water seller', 'My mother used lemon juice. Dry, it shows nothing. Warm it, and it turns brown.'),
+        extra('Water seller', 'Lemon juice, eh? Dry, it shows nothing. Warm it, and it turns into something new.'),
         // NOTE: the script's "(Small print: …)" safety note, shown as a narration line.
         n('At home, an adult warms the paper with an iron. Never a flame.'),
       ]),

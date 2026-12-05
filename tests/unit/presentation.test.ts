@@ -118,7 +118,8 @@ describe('two wrong tries show the right answer (02-M4)', () => {
     expect(q.kind).toBe('scienceResult');
     if (q.kind !== 'scienceResult') return;
     expect(q.result).toBe('wrong');
-    expect(q.correctText).toBe(pack.puzzles.CHEM_INDICATOR.answers.A.text);
+    const pz = pack.puzzles.CHEM_INDICATOR;
+    expect('answers' in pz && q.correctText).toBe('answers' in pz && pz.answers.A.text);
   });
 });
 

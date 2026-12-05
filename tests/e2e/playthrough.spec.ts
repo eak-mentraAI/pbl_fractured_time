@@ -76,11 +76,33 @@ async function playToEnd(page: Page, prefer: Record<string, string>, maxSteps = 
         await page.keyboard.press('e');
         break;
       case 'science': {
-        const p = r.puzzle as { id: string; answers: { slot: string; eliminated: boolean }[] };
+        const p = r.puzzle as {
+          id: string;
+          answers: { slot: string; eliminated: boolean }[];
+          tally?: { answer: number[]; filled: number[] };
+        };
+        if (p.tally) {
+          // The counting screen (D23), by keyboard: Right / Left pick a box, Up / Down change it, Enter checks.
+          // prefer.__right fills in the right counts; otherwise every box stays at 0 (wrong).
+          if (prefer.__right) {
+            const open = p.tally.answer.map((_, i) => i).filter((i) => !p.tally!.filled.includes(Math.floor(i / 2)));
+            const current = () => page.evaluate(() => [...document.querySelectorAll('.tally-box')].findIndex((x) => x.classList.contains('current')));
+            for (const i of open) {
+              for (let n = 0; n < 8 && (await current()) !== i; n++) await page.keyboard.press('ArrowRight');
+              const now = Number(await page.getByTestId(`tally-${i}`).innerText());
+              const by = p.tally.answer[i]! - now;
+              for (let n = 0; n < Math.abs(by); n++) await page.keyboard.press(by > 0 ? 'ArrowUp' : 'ArrowDown');
+            }
+          }
+          await page.waitForTimeout(300); // Check ignores presses until the puzzle has been on screen a moment
+          await page.keyboard.press('Enter');
+          break;
+        }
         const free = p.answers.filter((a) => !a.eliminated);
         // prefer.__right: always pick the right answer (to earn the secret page).
         const pz = pack.puzzles[p.id as keyof typeof pack.puzzles];
-        const want = prefer.__right ? free.find((a) => pz.answers[a.slot as 'A' | 'B' | 'X'].verdict === 'correct') : undefined;
+        const want =
+          prefer.__right && 'answers' in pz ? free.find((a) => pz.answers[a.slot as 'A' | 'B' | 'X'].verdict === 'correct') : undefined;
         await page.keyboard.press(KEY[(want ?? free[0]!).slot]!);
         break;
       }
