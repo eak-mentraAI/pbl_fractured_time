@@ -155,6 +155,11 @@ Used in **Balance the Rust**. The equation sits at the top. Below it is a tally 
 **Hint 1:** Multiply the coefficient (big number) by the subscript (small number).
 **Hint 2:** For 2Fe₂O₃: iron is 2 × 2. Oxygen is 2 × 3.
 
+**If both checks are wrong, the right numbers fill in and this explains why:**
+- "Left side: 4Fe is 4 iron atoms. 3O₂ is 3 × 2 = 6 oxygen atoms."
+- "Right side: 2Fe₂O₃ is 2 × 2 = 4 iron atoms and 2 × 3 = 6 oxygen atoms."
+- "4 = 4 and 6 = 6. The atoms just moved around. That's conservation of mass!"
+
 **When solved:** "4 = 4 and 6 = 6. Balanced! Not one atom was made or lost. They just moved around."
 
 **Notebook card:** **Reactants**: the substances you start with, on the left of the arrow. **Products**: the new substances made, on the right. **Law of conservation of mass**: atoms are never made or destroyed in a reaction. So both sides always have the same atoms. ✔ *Known in 1836* (Lavoisier, 1789)
