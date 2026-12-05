@@ -27,17 +27,13 @@ Same story spots, same ✓ / ✗ effects, same ⭐ rules, same ✓ answer slot (
 
 ### New: the periodic table button
 
-Every chemistry puzzle gets a **📋 Periodic table** button. It opens a small card from the lab team with only the elements the game uses:
+Every chemistry puzzle gets a **📋 Periodic table** button. It opens the **whole periodic table** (all 118 elements, owner's choice, 4 Dec 2026), sent by the lab team.
 
-| Number | Symbol | Name |
-|---|---|---|
-| 1 | H | Hydrogen |
-| 6 | C | Carbon |
-| 8 | O | Oxygen |
-| 11 | Na | Sodium |
-| 17 | Cl | Chlorine |
-| 26 | Fe | Iron |
-| 29 | Cu | Copper |
+- The usual layout: 18 columns, 7 rows, with the two bottom rows (lanthanides and actinides) underneath.
+- Each square shows the atomic number and symbol. Tap a square (or move to it with the D-pad) to see it bigger with the element's name; 🔊 reads it.
+- The elements in the current puzzle are highlighted, so they're easy to find (for example H and O in Count the Atoms).
+- On a phone the table is small, so players can pinch or use + / − to zoom and drag to look around.
+- Plain colors only; no extra facts to read. Works offline like the rest of the game.
 
 Card note: *"Each element has one symbol. A symbol is one capital letter, sometimes with a small letter after it."* ✖ *The periodic table: 1869. The lab team sent this one from the future.*
 
