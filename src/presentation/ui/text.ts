@@ -259,8 +259,16 @@ export const ripplesWord = (v: number) => (v >= 50 ? 'Breaking' : v >= 40 ? 'Rip
 export const trustWord = (v: number) => TRUST_WORDS[Math.max(0, Math.min(4, v + 2))]!;
 
 /** D22: the secret journal page. */
+/** D24: the ⭐ counter on the result and compass screens. */
+export const STARS = {
+  soFar: (n: number) => `${n} so far`,
+  label: '⭐ Science Stars',
+  help: 'Right on the first try earns a ⭐. Get them all, and stay hidden, for a secret ending.',
+};
+
 export const SECRET = {
   found: 'Secret page found!',
+  foundGold: 'Gold secret page found!',
   sketchedBy: (name: string) => `Sketched by ${name}, the night nobody was running.`,
   fact: 'History fact',
   badge: 'Badge earned',

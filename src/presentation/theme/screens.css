@@ -1115,3 +1115,21 @@
 .about-modal { max-width: 34rem; }
 .about-text { font-size: max(20px, 1.25rem); line-height: 1.5; margin: 0.5rem 0 1rem; text-align: center; }
 .hc .info-dot { background: #000; color: #fff; border-color: #fff; }
+
+/* ---------- D24: the gold secret page ---------- */
+.secret-page.gold .secret-sketch {
+  outline: 5px solid #d4a017;
+  box-shadow: 0 0 18px rgba(212, 160, 23, 0.65);
+}
+/* On a phone the two badges drop their small print, so the heading and Continue both fit. */
+@media (max-height: 500px) {
+  .secret-page.gold .secret-stars {
+    display: none;
+  }
+  .secret-page.gold .secret-fact {
+    font-size: var(--fs-small);
+  }
+}
+.meter.wide {
+  grid-column: 1 / -1;
+}

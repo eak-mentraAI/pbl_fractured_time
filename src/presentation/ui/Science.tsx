@@ -8,7 +8,7 @@ import { useLayer } from './focus';
 import { REVEAL_MS, type UiActions, type UiModel } from './model';
 import { disciplineMark } from './present';
 import { PeriodicTable } from './PeriodicTable';
-import { NOTEBOOK, PERIODIC, SYSTEM, TALLY } from './text';
+import { NOTEBOOK, PERIODIC, STARS, SYSTEM, TALLY } from './text';
 
 type Base = { m: UiModel; a: UiActions; speech: Speech };
 
@@ -272,7 +272,7 @@ export function ScienceResult({ req, m, a, speech }: Base & { req: Extract<Reque
   const [icon, word] = RESULT_WORD[req.result];
   const showCorrect = req.result === 'wrong';
   const note = [`${req.noteWord}: ${req.noteCard}`, ...req.moreTerms.map((x) => `${x.word}: ${x.card}`), req.known].join(' ');
-  const all = [word, showCorrect ? `✓ ${req.correctText}` : '', req.explain, req.warn, note, req.tryAtHome].filter(Boolean).join(' ');
+  const all = [word, req.helped, showCorrect ? `✓ ${req.correctText}` : '', req.explain, req.warn, note, req.tryAtHome].filter(Boolean).join(' ');
   useEffect(() => {
     // Open at the top with the verdict in view; focus the verdict without scrolling to the button.
     if (panel.current) panel.current.scrollTop = 0;
@@ -302,7 +302,17 @@ export function ScienceResult({ req, m, a, speech }: Base & { req: Extract<Reque
           <span class="result-icon">{icon}</span> <span class="result-word">{word}</span>
           {req.result === 'ripple' && <RippleMark />}
           {req.star && <Star />}
+          {req.star && !req.practice && (
+            <span class="stars-so-far" data-testid="stars-so-far">
+              {STARS.soFar(req.starsSoFar)}
+            </span>
+          )}
         </div>
+        {req.helped && (
+          <p class="helped" data-testid="science-helped">
+            {req.helped}
+          </p>
+        )}
         {showCorrect && (
           <div class="answer-card correct-answer" data-testid="science-correct">
             <span class="result-icon ok" aria-hidden="true">

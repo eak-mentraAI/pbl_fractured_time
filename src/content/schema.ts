@@ -286,6 +286,8 @@ type PuzzleCommon = {
   setup?: string;
   question: string;
   hints: [string, string];
+  /** One short line on the result screen: how the right answer helped (D24). */
+  helped?: string;
   /** Symbols lit up on the periodic table for this puzzle (D23). */
   elements?: string[];
   note: NoteId;
@@ -362,6 +364,11 @@ export type SecretPage = {
   badge: string;
   /** Shown on the ending screen to players who didn't earn it. */
   hint: string;
+  /** D24: the gold version, for a ⭐ on every question met and never caught. */
+  goldBadge: string;
+  goldLine: string;
+  /** Shown on the ending screen to players who earned the page, but not in gold. */
+  goldHint: string;
 };
 
 export type ContentPack = {

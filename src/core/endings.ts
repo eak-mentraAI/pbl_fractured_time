@@ -34,6 +34,8 @@ export type Recap = {
   secretPage: boolean;
   /** D22: players who didn't earn the page get a hint. */
   secretHint: boolean;
+  /** D24: the page is the gold version. */
+  goldPage: boolean;
   stars: number;
 };
 
@@ -50,12 +52,23 @@ export function earnsSecretPage(pack: ContentPack, s: Session): boolean {
   return (e === 'observer' || e === 'protector') && starCount(s) >= pack.secretPage.starsNeeded;
 }
 
+/** D24: caught = Captain Reed questioned you (suspicion 70+ at camp), or someone saw the compass. */
+export function wasCaught(s: Session): boolean {
+  return s.state.device_exposed || s.logs.visitedNodes.includes('S1_INTERROGATION');
+}
+
+/** D24: the secret page turns gold with a ⭐ on every science question met this run, and never caught. */
+export function earnsGoldPage(pack: ContentPack, s: Session): boolean {
+  const met = new Set(s.logs.puzzleLog.filter((p) => p.puzzleId !== 'CHEM_INDICATOR').map((p) => p.puzzleId)).size;
+  return earnsSecretPage(pack, s) && starCount(s) === met && !wasCaught(s);
+}
+
 const PUZZLE_LINES: Record<string, string> = {
-  CHEM_POWDER: 'Dried wet gunpowder safely in the sun (fire triangle) ⭐',
+  CHEM_POWDER: 'Dried wet gunpowder in the sun (physical change) ⭐',
   CHEM_INK: 'Wrote a secret message in lemon juice (chemical change) ⭐',
   CHEM_WOUNDS: 'Boiled the bandage cloths (cleaning with heat) ⭐',
-  CHEM_WATER: 'Made muddy water safer: settle, filter, boil ⭐',
-  CHEM_BATTERY: 'Built a battery from copper, iron and salt water ⭐',
+  CHEM_WATER: 'Counted the atoms in 2H₂O (coefficients and subscripts) ⭐',
+  CHEM_BATTERY: 'Balanced the rust equation (conservation of mass) ⭐',
   PHYS_SOUND: 'Counted from flash to boom (speed of sound) ⭐',
 };
 
@@ -170,6 +183,7 @@ export function buildRecap(pack: ContentPack, s: Session): Recap {
     buttons: endingButtons(ending),
     secretPage: earnsSecretPage(pack, s),
     secretHint: !earnsSecretPage(pack, s),
+    goldPage: earnsGoldPage(pack, s),
     stars: starCount(s),
   };
 }

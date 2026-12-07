@@ -8,8 +8,12 @@ test('the periodic table opens from the first chemistry puzzle and closes again'
   await gameReady(page);
   await newRun(page, 'rowan', 'story');
   for (let k = 0; k < 60 && !(await page.getByTestId('science').count()); k++) {
-    if (await page.getByTestId('science-cue').count()) await page.getByTestId('science-cue').click();
-    else await page.keyboard.press('Enter');
+    const cue = page.getByTestId('science-cue');
+    // The cue pulses (never "stable"), so click its middle directly, like the phone test does.
+    if (await cue.count()) {
+      const box = (await cue.boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    } else await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
   }
   await page.getByTestId('periodic-open').click();

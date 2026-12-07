@@ -147,6 +147,52 @@ describe('D22: the secret journal page', async () => {
     expect(recap.secretHint).toBe(true);
   });
 
+  // D24: gold = a ⭐ on every question met, and never caught.
+  const KEEP = { CHECKPOINT: 'CHECKPOINT_B' };
+  it.each(['rowan', 'morgan', 'ellis'] as const)('D24: %s earns gold with every ⭐ and never caught (story and demo)', (c) => {
+    expect(recapOf(play(c, 'full', { choices: KEEP }))!.goldPage).toBe(true);
+    expect(recapOf(play(c, 'demo', {}))!.goldPage).toBe(true);
+  });
+
+  it('D24: one missed ⭐ keeps the page but not the gold', () => {
+    const r = recapOf(play('morgan', 'full', { choices: KEEP, answers: miss('CHEM_INK') }))!;
+    expect([r.secretPage, r.goldPage]).toEqual([true, false]);
+  });
+
+  it('D24: letting someone see the compass keeps the page but not the gold', () => {
+    const run = play('morgan', 'full', { choices: KEEP, qte: { P0_HIDE: [false, false, false] } });
+    expect(run.result.session.state.device_exposed).toBe(true);
+    const r = recapOf(run)!;
+    expect([r.secretPage, r.goldPage]).toEqual([true, false]);
+  });
+
+  it("D24: Captain Reed's questions count as caught, even if nobody saw the compass", async () => {
+    const { wasCaught } = await import('../../src/core/endings');
+    const fail = [false, false, false, false];
+    const reed = play('morgan', 'full', {
+      choices: {
+        P0_COVER: 'P0_COVER_X', C1_HELP: 'C1_HELP_Y', C2_FAMILY: 'C2_FAMILY_A', C3_LETTER: 'C3_LETTER_A',
+        C3_COURIER: 'C3_COURIER_A', CHECKPOINT: 'CHECKPOINT_B', C4_AID: 'C4_AID_A_morgan', M3_ROAD: 'M3_ROAD_B',
+      },
+      answers: { CHEM_POWDER: ['A', 'B'], CHEM_INK: ['A', 'X'], CHEM_WOUNDS: ['B'], PHYS_SOUND: ['A', 'X'], CHEM_WATER: ['A', 'B'] },
+      qte: { C1_SNEAK: fail, C2_STREETS: fail, C3_ESCAPE: fail, C4_WAGON: fail, C4_CROSSING: fail },
+      stopAt: (x) => x.session.nodeId === 'S1_INTERROGATION',
+    });
+    expect(reed.result.session.nodeId).toBe('S1_INTERROGATION');
+    expect(reed.result.session.state.device_exposed).toBe(false);
+    expect(wasCaught(reed.result.session)).toBe(true);
+    expect(wasCaught(play('morgan', 'full', { choices: KEEP }).result.session)).toBe(false);
+  });
+
+  it('D24: a right answer says how it helped and counts the ⭐s; a wrong one does not', () => {
+    const results = (x: ReturnType<typeof play>) => x.trail.flatMap((q) => (q.kind === 'scienceResult' && !q.practice ? [q] : []));
+    const good = results(play('morgan', 'full', { choices: KEEP }));
+    expect(good.map((q) => q.starsSoFar)).toEqual(good.map((_, i) => i + 1));
+    expect(good.every((q) => !!q.helped)).toBe(true);
+    const bad = results(play('morgan', 'full', { choices: KEEP, answers: { CHEM_BATTERY: ['wrong', 'wrong'] } })).find((q) => q.puzzleId === 'CHEM_BATTERY')!;
+    expect(bad.helped).toBeUndefined();
+  });
+
   it('the demo follows the same rule: every first try right earns it, one miss shows the hint', () => {
     const all = recapOf(play('morgan', 'demo', {}))!;
     expect(all.secretPage).toBe(true);

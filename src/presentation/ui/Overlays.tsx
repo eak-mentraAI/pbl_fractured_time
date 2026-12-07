@@ -4,7 +4,8 @@ import { useRef } from 'preact/hooks';
 import { Glyph } from './common';
 import { useLayer } from './focus';
 import type { UiActions, UiModel } from './model';
-import { COMPASS, SYSTEM, TITLE, eyesWord, ripplesWord } from './text';
+import { starCount } from '../../core/endings';
+import { COMPASS, STARS, SYSTEM, TITLE, eyesWord, ripplesWord } from './text';
 
 export function Modal(props: {
   m: UiModel;
@@ -66,6 +67,11 @@ export function CompassScreen({ m, a, z }: { m: UiModel; a: UiActions; z: number
             <dt>{COMPASS.kit.label}</dt>
             <dd data-testid="meter-kit">{st.supplies} / 3</dd>
             <p class="help">{COMPASS.kit.help}</p>
+          </div>
+          <div class="meter wide">
+            <dt>{STARS.label}</dt>
+            <dd data-testid="meter-stars">{starCount(m.session!)}</dd>
+            <p class="help">{STARS.help}</p>
           </div>
         </dl>
       )}

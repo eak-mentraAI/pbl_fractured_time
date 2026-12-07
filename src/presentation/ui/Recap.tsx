@@ -17,11 +17,11 @@ export function Recap(props: RecapProps) {
   return <RecapBody {...props} />;
 }
 
-/** The journal page itself: the owner's drawing taped in, the title, the quote, a fact and the badge. */
-export function SecretPageView({ pack, name, stars }: { pack: ContentPack; name: string; stars?: number }) {
+/** The journal page itself: the campfire sketch taped in, the title, the quote, a fact and the badge. */
+export function SecretPageView({ pack, name, stars, gold }: { pack: ContentPack; name: string; stars?: number; gold?: boolean }) {
   const sp = pack.secretPage;
   return (
-    <article class="secret-page" data-testid="secret-page-view">
+    <article class={`secret-page${gold ? ' gold' : ''}`} data-testid="secret-page-view">
       <figure class="secret-sketch">
         <AssetImg id={sp.art} alt={sp.title} class="secret-art" />
         <span class="tape tape-a" aria-hidden="true" />
@@ -38,6 +38,12 @@ export function SecretPageView({ pack, name, stars }: { pack: ContentPack; name:
           <span aria-hidden="true">🏅</span> {sp.badge}
           {stars !== undefined && <span class="secret-stars"> · {SECRET.stars(stars)}</span>}
         </p>
+        {gold && (
+          <p class="secret-badge gold-badge" data-testid="gold-badge">
+            <span aria-hidden="true">🏆</span> {sp.goldBadge}
+            <span class="secret-stars"> · {sp.goldLine}</span>
+          </p>
+        )}
       </div>
     </article>
   );
@@ -49,7 +55,9 @@ function SecretScreen({ req, m, pack, speech, onDone }: RecapProps & { onDone: (
   const sp = pack.secretPage;
   const ch = m.session?.state.character_id ?? m.character;
   const name = pack.characters[ch].name;
-  const readText = [SECRET.found, sp.title, sp.quote, SECRET.sketchedBy(name), sp.fact, sp.badge].join('. ');
+  const gold = req.recap.goldPage;
+  const found = gold ? SECRET.foundGold : SECRET.found;
+  const readText = [found, sp.title, sp.quote, SECRET.sketchedBy(name), sp.fact, sp.badge, ...(gold ? [sp.goldBadge, sp.goldLine] : [])].join('. ');
   useLayer(ref, {
     z: 1,
     handler: (e) => {
@@ -63,10 +71,10 @@ function SecretScreen({ req, m, pack, speech, onDone }: RecapProps & { onDone: (
     <div class="screen recap-screen secret-screen" ref={ref} data-testid="secret-page" data-ending={req.ending}>
       <div class="secret-panel paper-panel">
         <div class="secret-head">
-          <p class="recap-heading">{SECRET.found}</p>
+          <p class="recap-heading">{found}</p>
           <SpeakButton speech={speech} available={m.speechAvailable} text={readText} />
         </div>
-        <SecretPageView pack={pack} name={name} stars={req.recap.stars} />
+        <SecretPageView pack={pack} name={name} stars={req.recap.stars} gold={gold} />
         <div class="row">
           <button
             class="menu-btn big"
@@ -159,6 +167,16 @@ function RecapBody({ req, m, a, speech, pack }: RecapProps) {
         {r.secretPage && (
           <p class="secret-badge recap-badge">
             <span aria-hidden="true">🏅</span> {pack.secretPage.badge} · {pack.secretPage.title}
+          </p>
+        )}
+        {r.goldPage && (
+          <p class="secret-badge recap-badge">
+            <span aria-hidden="true">🏆</span> {pack.secretPage.goldBadge}
+          </p>
+        )}
+        {r.secretPage && !r.goldPage && (
+          <p class="secret-hint" data-testid="gold-hint">
+            {pack.secretPage.goldHint}
           </p>
         )}
         {r.secretHint && (

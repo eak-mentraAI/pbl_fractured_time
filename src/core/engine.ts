@@ -22,7 +22,7 @@ import { resolveLines, substitute } from './lines';
 import { RECOVERABLE, extractDifficulty, resolveQte, type ResolvedQteSpec } from './qteRules';
 import { clone, initialRunState, type ResolvedLine, type Session } from './state';
 import { toastsFor, RIPPLE_WARNINGS } from './toasts';
-import { buildRecap, resolveEndingId, type Recap } from './endings';
+import { buildRecap, resolveEndingId, starCount, type Recap } from './endings';
 
 export type RunOptions = { timersOff: boolean; classroomMode: boolean; contentNotes: boolean };
 
@@ -80,6 +80,10 @@ export type Request =
       discipline: Puzzle['discipline'];
       result: 'correct' | 'ripple' | 'wrong';
       star: boolean;
+      /** D24: ⭐s this run, this one included (the practice puzzle doesn't count). */
+      starsSoFar: number;
+      /** D24: how a right answer helped. */
+      helped?: string;
       chosen: string;
       correctSlot: string;
       /** The right answer's own words, shown again after a wrong result (§5c "then the answer is explained"). */
@@ -696,6 +700,8 @@ export function derive(pack: ContentPack, s: Session, opts: RunOptions): Request
             discipline: pz.discipline,
             result: ph.result,
             star: last.firstTry,
+            starsSoFar: starCount(s),
+            helped: ph.result === 'wrong' ? undefined : pz.helped,
             chosen,
             correctSlot: 'tally',
             correctText: `${t.equation}: ${t.rows.map((r) => `${r.symbol} ${r.left} = ${r.right}`).join(' · ')}`,
@@ -717,6 +723,8 @@ export function derive(pack: ContentPack, s: Session, opts: RunOptions): Request
           discipline: pz.discipline,
           result: ph.result,
           star: last.firstTry,
+          starsSoFar: starCount(s),
+          helped: ph.result === 'wrong' ? undefined : pz.helped,
           chosen,
           correctSlot,
           correctText: pz.answers[correctSlot].text,

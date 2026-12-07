@@ -123,6 +123,8 @@ export const nodes: StoryNode[] = [
       toastLine('🌀 Time Ripples grow when people in the past learn about the future.'),
       toastLine("Change too much and time snags — you get stuck. You'll see a 🌀 after a choice that causes ripples."),
       stamp("Keeping the future secret isn't lying. It protects people's right to make their own choices."),
+      // D24: the goal, said up front.
+      toastLine('⭐ Get the science right on your first try, and stay hidden. Something special is waiting.'),
       t2('happy', 'Bring us back a souvenir.'),
       you('happy', 'Rule One. Only memories.'),
     ]),

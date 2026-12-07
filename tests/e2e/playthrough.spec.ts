@@ -21,11 +21,21 @@ const KEY: Record<string, string> = { A: '1', B: '2', X: '3', Y: '4' };
 
 /** On the ending screen, move focus to the "home" button with the arrow keys and press it. */
 let sawSecretPage = false;
+let sawGold = false;
 
 async function homeFromEnding(page: Page) {
   // D22: a run that earned the secret journal page sees it first; Continue goes on to the recap.
   if (await page.getByTestId('secret-page').count()) {
     sawSecretPage = true;
+    sawGold = (await page.getByTestId('gold-badge').count()) > 0;
+    // The whole page fits: Continue can be reached on an iPad and on a small phone.
+    const size = page.viewportSize()!;
+    for (const v of [{ width: 667, height: 375 }, size]) {
+      await page.setViewportSize(v);
+      await expect(page.getByTestId('secret-continue')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.secret-head .recap-heading')).toBeInViewport({ ratio: 1 });
+      if (process.env.PT_SHOTS) await page.screenshot({ path: `${process.env.PT_SHOTS}/secret-${v.width}.png` });
+    }
     await page.waitForTimeout(500);
     await page.keyboard.press('Enter');
     await page.getByTestId('recap-title').waitFor();
@@ -72,6 +82,16 @@ async function playToEnd(page: Page, prefer: Record<string, string>, maxSteps = 
         await page.keyboard.press(KEY[want.slot]!);
         break;
       }
+      case 'scienceResult':
+        if (process.env.PT_SHOTS && r.star && (await page.getByTestId('science-helped').count())) {
+          await page.screenshot({ path: `${process.env.PT_SHOTS}/result.png` });
+          await page.getByTestId('hud-compass').click();
+          await page.getByTestId('meter-stars').scrollIntoViewIfNeeded();
+          await page.screenshot({ path: `${process.env.PT_SHOTS}/compass.png` });
+          await page.getByTestId('compass-close').click();
+        }
+        await page.keyboard.press('Enter');
+        break;
       case 'scienceCue':
         await page.keyboard.press('e');
         break;
@@ -162,11 +182,15 @@ test('a run with every first try right shows the secret journal page, then keeps
   expect(sawSecretPage).toBe(true);
   const earned = await page.evaluate(() => window.__ft!.state().profile.secretPageSeen);
   expect(earned).toContain('morgan');
+  // D24: every ⭐ and never caught, so the page is gold.
+  expect(sawGold).toBe(true);
+  expect(await page.evaluate(() => window.__ft!.state().profile.goldPageSeen)).toContain('morgan');
   // It stays in the journal: Field Notes → Archive shows the page.
   await page.getByTestId('title-notes').click();
   await page.getByTestId('notes-tab-archive').click();
   await expect(page.getByTestId('archive-secret')).toBeVisible();
   await expect(page.getByTestId('archive-secret')).toContainText(pack.secretPage.title);
+  await expect(page.getByTestId('archive-secret').getByTestId('gold-badge')).toBeVisible();
 });
 
 test('proof the test can fail: a run capped at 10 steps does not count as finished', async ({ page, browserName }) => {

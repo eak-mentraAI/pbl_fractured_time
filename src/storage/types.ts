@@ -28,6 +28,8 @@ export type Profile = {
   notesSeen: string[];
   /** D22: characters who earned the secret journal page (optional: older profiles don't have it). */
   secretPageSeen?: string[];
+  /** D24: characters who earned the gold version. */
+  goldPageSeen?: string[];
 };
 export type SlotSummary = { slot: SlotId; label: string; character: CharacterId; nodeId: string; timestamp: number };
 

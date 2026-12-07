@@ -1385,3 +1385,13 @@
   position: fixed;
   z-index: 50;
 }
+
+/* D24: the star count and how the answer helped, on the result screen. */
+.stars-so-far {
+  font-size: var(--fs-body);
+  color: var(--ink);
+}
+.helped {
+  margin: 0;
+  font-weight: 700;
+}

@@ -160,14 +160,15 @@ function Archive({ m, pack }: { m: UiModel; pack: ContentPack }) {
   // D22: the secret page stays in the journal once earned (sketched by this girl if she earned it).
   const earned = (m.profile.secretPageSeen ?? []) as CharacterId[];
   const me = (s?.state.character_id ?? m.character) as CharacterId | undefined;
-  const secretBy = me && earned.includes(me) ? me : earned[0];
+  const golds = (m.profile.goldPageSeen ?? []) as CharacterId[]; // D24
+  const secretBy = me && earned.includes(me) ? me : (golds[0] ?? earned[0]);
   return (
     <div class="archive">
       <h3 data-testid="archive-count">{ARCHIVE.heading(have.size)}</h3>
       {secretBy && (
         <section class="archive-secret" data-testid="archive-secret">
           <h4>{SECRET.journal}</h4>
-          <SecretPageView pack={pack} name={pack.characters[secretBy].name} />
+          <SecretPageView pack={pack} name={pack.characters[secretBy].name} gold={golds.includes(secretBy)} />
         </section>
       )}
       {s && <p class="progress">Found in any journey: {new Set([...ever, ...have]).size} / 11</p>}

@@ -200,7 +200,7 @@ Each beat lists its nodes in play order (`→`). The engine follows this order, 
 
 `TUT_INTRO → TUT_CONTROLS → CHEM_INDICATOR → TUT_FIELD_RULE → P0`
 
-Your two teammates and Dr. Vega's voice teach movement, choices, one practice QTE, the science cue, **Field Rule #1 and Time Ripples** (showing the compass screen), and **"if the timer runs out, you hesitate."** Skippable on replay. Science note `acids_bases`. **v3: kept, but shorter.** Same characters, intro, puzzle and order; fewer words (script cap about 100 words).
+Your two teammates and Dr. Vega's voice teach movement, choices, one practice QTE, the science cue, **Field Rule #1 and Time Ripples** (showing the compass screen), and **"if the timer runs out, you hesitate."** Skippable on replay. Science note `elements_compounds`. **v3: kept, but shorter.** Same characters, intro, puzzle and order; fewer words (script cap about 100 words).
 
 ### P0 — The Fracture (modern San Antonio → 1835)
 
@@ -457,6 +457,7 @@ Result: the companion can only be `courier` (if Jonah left) or `will` (met at P0
 - Correct answers are spread across slots in the data (A 2, B 2, X 2 since D23; the battery puzzle has no slots). Never shuffled at runtime.
 - **The counting screen (D23, 4 Dec 2026), used once (`CHEM_BATTERY`).** Instead of three answers, the player fills in a table: one row per element, a box for each side of the arrow, then presses **Check** (A). Left / right pick a box; up / down (or the − / + buttons) change it. All boxes right = right. A wrong box turns orange with its own "here's why" line; the numbers stay. Same two tries, ⭐, hints and Ellis rule as other puzzles. **Rowan:** one row is filled in for her, in place of a crossed-out answer.
 - **The periodic table (D23).** Every chemistry puzzle has a 📋 button that opens the whole periodic table (118 elements). The puzzle's elements are lit up. The lab team sends it (✖ the table is from 1869). On the counting screen X opens it too.
+- **How it helped (D24).** A right answer's result screen adds one line. Powder, bandages, water: *"👁 Fewer eyes on you."* Ink: *"✉ Your warning gets to Josefa."* Rust: *"🔋 More power for the trip home."* Sound: *"🏃 Your escape just got shorter."*
 - **Setup line (D23).** A puzzle may open with a short line that sets the scene, above the question.
 - **Safety rule:** the game explains concepts and safe practice. It never gives step-by-step recipes for anything dangerous (gunpowder is only discussed through the fire triangle; it's never mixed or made). Unsafe wrong answers always get a red ⚠️ line.
 - The exact words players see are in **§5c**. The tables below are the designer view.
@@ -761,10 +762,17 @@ There are **five endings** *(v3)*. Two can happen at the end of Part 1, four at 
 
 **Secret page** *(user decision D22, 4 Dec 2026)*: a bonus, not a separate ending (it doesn't count in "Endings found").
 - **Earned by:** an **Observer or Protector** ending **and** at least **4 first-try ⭐s** this run. A ⭐ = a puzzle answered right on the first try (Ellis: her second try counts as a first); each puzzle counts once; the tutorial practice puzzle and 🌀 answers give no ⭐. A full Part 2 run has up to 6 (5 chemistry + the sound puzzle, which the warn-Jonah path skips). The demo follows the same rule.
-- **Shown:** after the normal ending, before the recap, as one journal page: the owner's own campfire drawing taped in as a sketch (`art/drawings/k01_campfire_sketch.png`, placeholder until the drawing arrives), the title *A Night Without Running*, the quote *"I'll remember this. Not the battle. This."*, *"Sketched by [name], the night nobody was running."*, one history fact and the badge **🏅 Master Historian**. No extra scene. Then the recap, which repeats the badge.
+- **Shown:** after the normal ending, before the recap, as one journal page: a pencil sketch of the three girls around a campfire, taped in (`art/drawings/k01_campfire_sketch.png`; AI-made at the owner's request and approved by the owner, 6 Dec 2026), the title *A Night Without Running*, the quote *"I'll remember this. Not the battle. This."*, *"Sketched by [name], the night nobody was running."*, one history fact and the badge **🏅 Master Historian**. No extra scene. Then the recap, which repeats the badge.
 - **Fact** *(history teacher to check)*: *"The Runaway Scrape lasted from March to late April 1836. When news of San Jacinto spread, families began to head home."*
 - **Kept:** the page stays in Field Notes → Archive for good (profile `secretPageSeen`).
 - **Hint:** every other ending's recap says *"There's a secret ending… earn more ⭐s and see Part 2 through."*
+
+**Gold secret page** *(user decision D24, 6 Dec 2026)*: the top version of the secret page.
+- **Earned by:** everything the secret page needs, **and** a ⭐ on **every** science question met this run (a path that skips the sound puzzle can still be perfect), **and never caught**.
+- **Caught** = Captain Reed questions you (`S1_INTERROGATION`, at `suspicion ≥ 70`) **or** someone sees the compass (`device_exposed`). Right answers lower suspicion, so an all-⭐ run rarely, if ever, meets Reed's questions; the compass is the main risk.
+- **Shown:** the same page with a gold frame, *"Gold secret page found!"* and a second badge, **🏆 Unseen Scientist** (*"A ⭐ on every science question, and nobody caught you."*). Kept in the Archive (profile `goldPageSeen`).
+- **Hint:** a recap with the page but not the gold says *"There's a gold page too… Earn a ⭐ on every science question. Don't let Captain Reed question you, or anyone see your compass."*
+- **During play:** the tutorial says *"⭐ Get the science right on your first try, and stay hidden. Something special is waiting."* A right answer's result screen says how it helped and, with a ⭐, how many you have so far. The compass screen shows the ⭐ count and the goal.
 
 **Ending screen buttons:**
 - Stuck and Home Early: **Back to the home screen** (so the next player can start).
@@ -811,6 +819,7 @@ There are **five endings** *(v3)*. Two can happen at the end of Part 1, four at 
   - 🌀 Time Ripples: Calm (0–39) · Rippling (40–49) · Breaking (50+)
   - 🔋 Device Power: %
   - 🎒 Supplies: 0–3 icons
+  - ⭐ Science Stars: first-try answers this run, with the secret-ending goal *(D24)*
 - **Journal (field notes):**
   - People page (Josefa & Tomás, Jonah: Distrusts / Wary / Neutral / Friendly / Trusts).
   - Archive x / 11 with **Fact** / **Dramatized** labels; Rowan-only slots show "Only Rowan can find this."

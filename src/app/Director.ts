@@ -452,6 +452,10 @@ export class Director implements UiActions {
         p = { ...p, secretPageSeen: [...(p.secretPageSeen ?? []), ch].sort() };
         changed = true;
       }
+      if (req.recap.goldPage && !(p.goldPageSeen ?? []).includes(ch)) {
+        p = { ...p, goldPageSeen: [...(p.goldPageSeen ?? []), ch].sort() };
+        changed = true;
+      }
       this.d.audio.loop(`music.ending_${req.ending}`);
     }
     if (changed) this.setProfile(p);
