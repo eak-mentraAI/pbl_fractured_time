@@ -25,7 +25,7 @@ Every picture for the game lives here. Full instructions and prompts are in [`..
 | `scenes/` | Backgrounds and endings | S, P, G, B, A, N, J, X | `g01_gonzales_town.png` |
 | `foreground/` | Grass, branches and smoke layers that go in front of scenes | F | `f01_grass.png` |
 | `ui/` | Paper textures and small icons | U | `u06_icon_deer.png` |
-| `drawings/` | Your own drawings, shown as sketches taped into the journal (any style) | K | `k01_campfire_sketch.png` |
+| `drawings/` | Sketches taped into the journal (any style) | K | `k01_campfire_sketch.png` |
 
 ## File name rules
 
