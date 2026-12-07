@@ -168,9 +168,9 @@ Used in **Balance the Rust**. The equation sits at the top. Below it is a tally 
 
 ---
 
-## Still to check (🧑)
+## Checks (🧑) — all signed off by 7 Dec 2026
 
-- [ ] Owner: OK the words and the counting screen.
-- [ ] Science teacher: check each card, and that the definitions match the class's wording.
-- [ ] Parent: OK the words.
-- [ ] History teacher: OK the "Known in 1836" notes (letter symbols 1813, Lavoisier 1789, periodic table 1869).
+- [x] Owner: OK the words and the counting screen.
+- [x] Science teacher: check each card, and that the definitions match the class's wording.
+- [x] Parent: OK the words.
+- [x] History teacher: OK the "Known in 1836" notes (letter symbols 1813, Lavoisier 1789, periodic table 1869).

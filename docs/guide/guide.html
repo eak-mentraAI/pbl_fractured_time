@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>How We Made Texas: Fractured Time</title>
+<!-- Source of the companion guide (owner's request, 7 Dec 2026; red-teamed and judged the same day).
+     Run `npm run guide` to rebuild public/guide/ (the PDF and the page pictures the game shows).
+     Pictures come from art/ (read only) and docs/guide/shots/ (screenshots of the game). -->
+<style>
+@font-face { font-family: 'Caveat Brush'; src: url('../../node_modules/@fontsource/caveat-brush/files/caveat-brush-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; src: url('../../node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 700; src: url('../../node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-style: italic; src: url('../../node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-italic.woff2') format('woff2'); }
+@page { size: 8.5in 11in; margin: 0; }
+:root {
+  --ink: #2b2622; --paper: #f4ead2; --ochre: #c8963e; --sienna: #8a4b2a;
+  --indigo: #2f3e5c; --sage: #4f6340; --red: #a9412b; --gold: #d4a017;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #888; }
+body { font-family: 'Atkinson Hyperlegible', sans-serif; color: var(--ink); font-size: 15pt; line-height: 1.4; hyphens: none; }
+.page {
+  width: 8.5in; height: 11in; position: relative; overflow: hidden; margin: 0 auto 24px;
+  padding: 0.6in 0.65in 0.55in; break-after: page;
+  background:
+    radial-gradient(ellipse at 15% 10%, rgba(255,255,255,.45), transparent 55%),
+    radial-gradient(ellipse at 90% 95%, rgba(138,75,42,.13), transparent 50%),
+    url('../../art/ui/u01_paper.png') center / cover, var(--paper);
+}
+@media print { body { background: none; } .page { margin: 0; } }
+.page::after {
+  content: attr(data-n); position: absolute; bottom: 0.25in; right: 0.55in;
+  font-family: 'Caveat Brush'; font-size: 17pt; color: var(--sienna);
+}
+h1, h2, h3, .hand { font-family: 'Caveat Brush', cursive; font-weight: 400; margin: 0; }
+h2 { font-size: 36pt; color: var(--indigo); line-height: 1; margin-bottom: 4px; }
+.sub { font-size: 14pt; color: var(--sienna); margin: 0 0 16px; font-style: italic; }
+h3 { font-size: 21pt; color: var(--sienna); line-height: 1.05; margin: 0 0 4px; }
+p { margin: 0 0 10px; }
+b { color: var(--indigo); }
+.small { font-size: 13pt; line-height: 1.36; }
+.tape { position: absolute; width: 1.1in; height: 0.32in; background: rgba(236,222,170,.8); box-shadow: 0 1px 2px rgba(0,0,0,.12); z-index: 2; }
+.photo { position: relative; background: #fbf6ea; padding: 8px 8px 28px; box-shadow: 0 3px 10px rgba(60,40,20,.28); }
+.photo img { display: block; width: 100%; }
+.photo .cap { position: absolute; bottom: 3px; left: 0; right: 0; text-align: center; font-family: 'Caveat Brush'; font-size: 14pt; color: var(--sienna); }
+.card { background: rgba(255,252,243,.8); border: 1.5px dashed rgba(138,75,42,.45); border-radius: 6px; padding: 12px 14px; }
+.stamp { position: absolute; font-family: 'Caveat Brush'; color: var(--red); border: 3px solid var(--red); border-radius: 6px; padding: 0 10px; font-size: 22pt; opacity: .85; z-index: 3; }
+.row { display: flex; gap: 16px; }
+.col { flex: 1; }
+.badge { font-family: 'Caveat Brush'; font-size: 16pt; color: #fff; background: var(--indigo); border-radius: 999px; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+ul { margin: 4px 0 8px; padding-left: 22px; }
+li { margin-bottom: 4px; }
+.quote { font-family: 'Caveat Brush'; font-size: 24pt; color: var(--indigo); line-height: 1.1; }
+.icon { width: 30px; height: 30px; vertical-align: -6px; margin-right: 6px; }
+.emoji { font-size: 22pt; margin-right: 6px; vertical-align: -3px; }
+
+/* cover */
+.cover { padding: 0; }
+.cover .art { position: absolute; inset: 0 0 auto 0; height: 5.2in; background: url('../../art/scenes/s01_title.png') center 30% / cover;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.cover .title { position: absolute; top: 4.25in; left: 0.65in; right: 0.65in; }
+.cover h1 { font-size: 30pt; color: var(--sienna); line-height: 1; }
+.cover .big { font-size: 64pt; color: var(--indigo); line-height: .9; margin: 4px 0 8px; }
+.cover .lead { font-size: 15.5pt; }
+.cover .girls { position: absolute; top: 7.15in; left: 0.75in; right: 0.75in; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.cover .credit { position: absolute; bottom: 0.5in; left: 0.65in; right: 0.65in; font-size: 12.5pt; color: var(--sienna); border-top: 1.5px dashed rgba(138,75,42,.45); padding-top: 8px; }
+.girls .photo img { aspect-ratio: 1 / 1; object-fit: cover; object-position: 50% 18%; }
+
+/* old vs new */
+.vs { display: flex; gap: 12px; align-items: stretch; margin: 6px 0 12px; }
+.vs .card { flex: 1; }
+.vs .old { background: rgba(225,215,195,.7); }
+.vs .old h3 { color: #5e564f; }
+.vs .arrow { font-family: 'Caveat Brush'; font-size: 40pt; color: var(--ochre); align-self: center; }
+
+/* crew */
+.crew { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.crew .card h3 { font-size: 20pt; }
+.crew .card.boss { grid-column: 1 / -1; border: 2.5px solid var(--gold); background: rgba(255,248,225,.92); }
+.crew .card.boss ul { margin: 2px 0 0; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+.trio .photo img { height: 1.55in; object-fit: cover; object-position: 50% 15%; }
+
+/* steps */
+.steps { position: relative; margin-top: 4px; }
+.steps::before { content: ''; position: absolute; left: 17px; top: 18px; bottom: 30px; border-left: 3px dashed var(--ochre); }
+.step { display: flex; gap: 14px; margin-bottom: 10px; position: relative; }
+.step .card { flex: 1; padding: 8px 13px; font-size: 13.5pt; line-height: 1.33; }
+.step h3 { font-size: 20pt; display: inline; }
+.who { font-size: 12.5pt; color: var(--sage); font-weight: 700; }
+.step .who { float: right; margin-top: 4px; }
+
+/* index card */
+.indexcard { position: relative; font-size: 13.5pt; line-height: 26px; padding: 30px 14px 6px; background:
+  repeating-linear-gradient(#fffdf6 0 25px, rgba(47,62,92,.18) 25px 26px); border: 1px solid rgba(138,75,42,.35); box-shadow: 0 2px 6px rgba(60,40,20,.15); }
+.indexcard .tab { position: absolute; top: 0; left: 0; background: var(--sienna); color: #fff; font-family: 'Caveat Brush'; font-size: 14pt; padding: 0 10px; line-height: 24px; }
+
+/* stories */
+.story { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-bottom: 9px; border-radius: 6px; overflow: hidden; border: 1.5px solid rgba(138,75,42,.4); }
+.story > div { padding: 6px 10px; font-size: 12.5pt; line-height: 1.28; }
+.story .t { grid-column: 1 / -1; background: var(--indigo); color: #fff; font-family: 'Caveat Brush'; font-size: 18pt; padding: 3px 11px; }
+.story .q { background: rgba(255,252,243,.92); }
+.story .a { background: rgba(240,228,200,.92); }
+.story .r { background: rgba(225,234,212,.92); }
+.story .lbl { display: block; font-weight: 700; font-size: 12.5pt; color: var(--sienna); margin-bottom: 1px; }
+.story .shot { grid-column: 1 / -1; padding: 0 11px 9px; background: rgba(225,234,212,.92); }
+.story .shot img { display: block; width: 100%; height: 1.45in; object-fit: cover; object-position: 50% 30%; border: 1px solid rgba(0,0,0,.2); }
+
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 12px; }
+.shots img { height: 1.3in; object-fit: cover; object-position: 50% 20%; }
+
+/* catches */
+.catch { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 11px; }
+.catch .card { flex: 1; padding: 8px 12px; font-size: 13.5pt; line-height: 1.33; }
+.catch .card.us { border: 2.5px solid var(--gold); background: rgba(255,248,225,.92); }
+
+/* numbers */
+.nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 8px; }
+.num { text-align: center; padding: 8px 6px; }
+.num.people { border: 2.5px solid var(--gold); background: rgba(255,248,225,.92); }
+.num .n { font-family: 'Caveat Brush'; font-size: 34pt; color: var(--sienna); line-height: 1; }
+.num .l { font-size: 12.5pt; line-height: 1.22; }
+.gloss div { margin-bottom: 6px; font-size: 13pt; }
+.gloss dt { font-weight: 700; color: var(--indigo); display: inline; }
+.gloss dd { display: inline; margin: 0; }
+.ending { font-family: 'Caveat Brush'; font-size: 36pt; color: var(--indigo); text-align: center; line-height: 1.05; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Cover -->
+<section class="page cover" data-n="">
+  <div class="art"></div>
+  <div class="title">
+    <h1>Field guide: how we made</h1>
+    <div class="hand big">Texas: Fractured Time</div>
+    <p class="lead">A real video game, planned in October and built in one week in December, by a middle school team working with AI helpers. This is the story of how we did it, and what our job was.</p>
+  </div>
+  <div class="girls">
+    <div class="photo" style="transform: rotate(-2.5deg)"><div class="tape" style="top:-10px; left:0.55in; transform: rotate(-5deg)"></div><img src="../../art/characters/r01_rowan_select.png" alt="" /><div class="cap">Rowan</div></div>
+    <div class="photo" style="transform: rotate(1.5deg); margin-top: -8px"><div class="tape" style="top:-10px; left:0.55in; transform: rotate(4deg)"></div><img src="../../art/characters/m01_morgan_select.png" alt="" /><div class="cap">Morgan</div></div>
+    <div class="photo" style="transform: rotate(-1deg)"><div class="tape" style="top:-10px; left:0.55in; transform: rotate(-3deg)"></div><img src="../../art/characters/e01_ellis_select.png" alt="" /><div class="cap">Ellis</div></div>
+  </div>
+  <div class="credit">Nimitz 7th Grade PBL by Ana Sophia Guerra, Jude Saafan, and Grace Kerr · Dec. 2026</div>
+</section>
+
+<!-- 2 · The big idea -->
+<section class="page" data-n="2">
+  <h2>The big idea</h2>
+  <p class="sub">Making a game used to take months of typing. Now the hard part is deciding and checking.</p>
+  <div class="vs">
+    <div class="card old">
+      <h3>The old way</h3>
+      <ul class="small">
+        <li>People type every line of code.</li>
+        <li>Artists paint every picture by hand.</li>
+        <li>A game this size takes a team months.</li>
+        <li>The value is in <b>skilled making</b>.</li>
+      </ul>
+    </div>
+    <div class="arrow">➜</div>
+    <div class="card">
+      <h3>The new way (ours)</h3>
+      <ul class="small">
+        <li>AI helpers write code in hours, not months.</li>
+        <li>AI helpers paint pictures from our directions.</li>
+        <li>We built ours in one week.</li>
+        <li>The value is in <b>leading the work</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="small"><b>Coders and artists still matter.</b> You have to know what good work looks like to judge it.</p>
+  <div class="row" style="align-items:center; margin-top: 6px">
+    <div class="col">
+      <h3>We were the director 🎬</h3>
+      <p class="small">Think of a movie. The director doesn't run the camera or act every part. But without the director, nobody knows what story to tell, how each scene should look, or when to say "Cut! Try again."</p>
+      <p class="small">A good director has to know the story better than anyone. That was our job: decide what to make, explain it clearly, check every piece, and say "yes" or "try again."</p>
+    </div>
+    <div class="photo" style="width:2.3in; transform: rotate(2.5deg)">
+      <div class="tape" style="top:-10px; left:0.6in; transform: rotate(-4deg)"></div>
+      <img src="../../art/props/d01_compass_whole.png" alt="" />
+      <div class="cap">The Chrono-Compass</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top: 14px">
+    <p class="quote" style="margin:0 0 6px">AI can build fast. It can't decide what's worth building.</p>
+    <p class="small" style="margin:0">It doesn't know what's fun for kids, what's true about Texas history, what's safe for a classroom, or what our science class needs. People know those things. That's where the real work was.</p>
+  </div>
+</section>
+
+<!-- 3 · The crew -->
+<section class="page" data-n="3">
+  <h2>Meet the crew</h2>
+  <p class="sub">Everyone had a job. The students were the bosses.</p>
+  <div class="crew">
+    <div class="card boss">
+      <h3><span class="emoji">🧭</span>The student team (the directors)</h3>
+      <ul class="small">
+        <li>Came up with the game idea and chose the story, the rules and the scenes.</li>
+        <li>Came up with the newest features: the hidden 🌀, the class science puzzles, the secret page and the gold page.</li>
+        <li>Answered the questions the AI raised, played the game, and said yes or no to changes.</li>
+      </ul>
+    </div>
+    <div class="card small">
+      <h3><span class="emoji">💻</span>The AI builder</h3>
+      Claude, an AI from Anthropic. It wrote the code and the tests. It also wrote first drafts of the rulebook, the art guide and the story's lines from our plan. We and the grown-ups read and changed them.
+    </div>
+    <div class="card small">
+      <h3><span class="emoji">🎨</span>The AI artist</h3>
+      An AI image tool from OpenAI. It painted the scenes from our written directions, copying our approved pictures of the girls.
+    </div>
+    <div class="card small">
+      <h3><span class="emoji">🔍</span>The AI reviewers</h3>
+      Separate AIs whose only job was to find problems: Is it fun? Is it right for our age? Is the history right? Another AI, the "judge," read all their lists and put the biggest problems first.
+    </div>
+    <div class="card small">
+      <h3><span class="emoji">🎓</span>The grown-up experts</h3>
+      Our science teacher checked the science. Our history teacher checked the history. A parent checked the words. They signed off on 7 December.
+    </div>
+  </div>
+  <div class="trio">
+    <div class="photo" style="transform: rotate(-2deg)"><div class="tape" style="top:-10px; left:0.55in"></div><img src="../../art/characters/r01_rowan_select.png" alt="" /><div class="cap">Rowan 🔒</div></div>
+    <div class="photo" style="transform: rotate(1.5deg)"><div class="tape" style="top:-10px; left:0.55in; transform: rotate(5deg)"></div><img src="../../art/characters/m01_morgan_select.png" alt="" /><div class="cap">Morgan 🔒</div></div>
+    <div class="photo" style="transform: rotate(-1deg)"><div class="tape" style="top:-10px; left:0.55in; transform: rotate(-4deg)"></div><img src="../../art/characters/e01_ellis_select.png" alt="" /><div class="cap">Ellis 🔒</div></div>
+  </div>
+  <p class="small" style="margin-top: 10px">Our approved pictures of the girls are <b>locked</b>. One of our rules for the AI: never change how the three girls look. Every new picture had to match them.</p>
+</section>
+
+<!-- 4 · Six steps -->
+<section class="page" data-n="4">
+  <h2>The 6 steps</h2>
+  <p class="sub">How the game went from an idea to your iPad.</p>
+  <div class="steps">
+    <div class="step"><span class="badge">1</span><div class="card"><span class="who">🧭 team</span><h3>Dream it</h3><br />
+      A history adventure: three girls fall back in time to 1835 and must stay hidden. We dreamed up the game and wrote a game plan (31 October).</div></div>
+    <div class="step"><span class="badge">2</span><div class="card"><span class="who">🧭 team + 💻</span><h3>Write the rulebook</h3><br />
+      Every choice, every ⭐ and every ending, written as clear rules. If the rulebook and the code disagree, the rulebook wins.</div></div>
+    <div class="step"><span class="badge">3</span><div class="card"><span class="who">🧭 team + 💻 + 🎨</span><h3>Set the look</h3><br />
+      The AI builder helped write an art guide: the style, the colors and each girl. The AI image tool made over 100 pictures. We kept the ones that matched our girls.</div></div>
+    <div class="step"><span class="badge">4</span><div class="card"><span class="who">💻 builder</span><h3>Build it, one job at a time</h3><br />
+      The plan was cut into 20 small jobs, like the controls, saving your game, or the endings. The builder did them one at a time, 2 to 6 December. A few jobs, like sound, still need people.</div></div>
+    <div class="step"><span class="badge">5</span><div class="card"><span class="who">💻 + 🔍</span><h3>Check it, again and again</h3><br />
+      292 automatic tests and 17 story checks run before every change. Robot players try every path through the story. AI reviewers hunt for problems.</div></div>
+    <div class="step"><span class="badge">6</span><div class="card"><span class="who">🧭 team + 🎓</span><h3>Decide and approve</h3><br />
+      We answered the questions, played it and asked for changes. Teachers and a parent signed off. Then we tested it on a real iPad (7 December).</div></div>
+  </div>
+  <p class="small"><b>Notice:</b> the AI did most of the <i>typing</i>. Steps 1, 2, 3 and 6 are about people deciding. Those steps make it <i>our</i> game.</p>
+</section>
+
+<!-- 5 · Talking to AI -->
+<section class="page" data-n="5">
+  <h2>How you talk to an AI</h2>
+  <p class="sub">AI does what you say, so you have to say it really clearly.</p>
+  <div class="row">
+    <div class="col">
+      <h3>Describe, don't hope</h3>
+      <p class="small">"Draw a girl with a horse" could look like anyone. So our art guide describes each girl the same way, every time. Here's part of Morgan's:</p>
+      <div class="indexcard"><span class="tab">Art guide note</span>Morgan: a 14-year-old girl with auburn-brown hair in a messy high bun, a rust-red neckerchief and a brown leather vest. Upright and grounded, chin up.</div>
+      <p class="small" style="margin-top:10px">See how exact that is? Hair, clothes, even how she stands. We also gave the AI artist our approved picture of Morgan to copy. Pictures beat words.</p>
+    </div>
+    <div class="photo" style="width: 2.3in; transform: rotate(2deg); align-self: flex-start">
+      <div class="tape" style="top:-10px; left:0.6in"></div>
+      <img src="../../art/characters/m02_morgan_body.png" alt="" />
+      <div class="cap">Morgan, every time</div>
+    </div>
+  </div>
+  <h3 style="margin-top: 8px">Write the rules down</h3>
+  <p class="small">The AI builder reads a short "job description" before it does anything. Ours had hard rules like these:</p>
+  <div class="card">
+    <ul class="small" style="margin:0">
+      <li>🔒 Never change how the three girls look.</li>
+      <li>📜 Don't change the story or the rules. If something looks wrong, <b>stop and ask</b>.</li>
+      <li>✈️ The game must work with no internet.</li>
+      <li>🛡️ Our audience is middle school. Keep it PG.</li>
+      <li><img class="icon" src="../../art/ui/u09_icon_flask.png" alt="" />Science text is copied exactly from the rulebook, word for word.</li>
+    </ul>
+  </div>
+  <p class="small" style="margin-top:10px">"Stop and ask" is the most important rule. The AI brings questions to us instead of guessing. <b>Example:</b> the AI found two different numbers for the Alamo's defenders. It asked us which was right instead of picking one.</p>
+</section>
+
+<!-- 6 · Directing it -->
+<section class="page" data-n="6">
+  <h2>Directing it: real moments</h2>
+  <p class="sub">Four times we noticed something, decided, and the AI built it.</p>
+  <div class="story">
+    <div class="t">🌀 The too-obvious buttons</div>
+    <div class="q"><span class="lbl">What we noticed</span>Choices that cause time ripples had a 🌀 on the button. "It's too obvious, so players avoid them."</div>
+    <div class="a"><span class="lbl">What we decided</span>Hide the 🌀 on the button. Show it <i>after</i> you choose.</div>
+    <div class="r"><span class="lbl">What happened</span>The builder changed it quickly, and the tests made sure nothing else broke.</div>
+  </div>
+  <div class="story">
+    <div class="t"><img class="icon" src="../../art/ui/u09_icon_flask.png" alt="" />The class science list</div>
+    <div class="q"><span class="lbl">What we noticed</span>Our class needed elements and compounds, counting atoms, physical and chemical changes, and conservation of mass.</div>
+    <div class="a"><span class="lbl">What we decided</span>Rewrite the puzzles. Add a counting screen. Show the <i>whole</i> periodic table. Explain wrong answers.</div>
+    <div class="r"><span class="lbl">What happened</span>The AI wrote a draft first. We read it, changed it, then said "do it."</div>
+  </div>
+  <div class="story">
+    <div class="t">⭐ The gold secret page</div>
+    <div class="q"><span class="lbl">What we noticed</span>Players needed a reward for trying hard on the science and staying hidden.</div>
+    <div class="a"><span class="lbl">What we decided</span>A secret journal page for great science, and a gold one if you're never caught.</div>
+    <div class="r"><span class="lbl">What happened</span>The builder tested it with 18,000 pretend players to see how hard gold really is.</div>
+  </div>
+  <div class="story">
+    <div class="t">✏️ The campfire sketch</div>
+    <div class="q"><span class="lbl">What we noticed</span>The secret page needed a picture of the girls just having fun.</div>
+    <div class="a"><span class="lbl">What we decided</span>A pencil sketch, not colored, of the three of them laughing by the fire.</div>
+    <div class="r"><span class="lbl">What happened</span>The AI drew a fake signature in the grass. It was caught and erased before we approved it.</div>
+  </div>
+  <div class="shots">
+    <div class="photo" style="transform: rotate(-1.5deg)"><div class="tape" style="top:-10px; left:1in"></div><img src="shots/result.jpg" alt="" /><div class="cap">A science answer in the game</div></div>
+    <div class="photo" style="transform: rotate(1.5deg)"><div class="tape" style="top:-10px; left:1in; transform: rotate(4deg)"></div><img src="shots/secret.jpg" alt="" /><div class="cap">The gold secret page</div></div>
+  </div>
+</section>
+
+<!-- 7 · Why checking matters -->
+<section class="page" data-n="7">
+  <h2>Why checking matters</h2>
+  <p class="sub">AI makes mistakes, and it sounds sure of itself when it does. Checking is the hero job.</p>
+  <div class="catch"><span class="emoji">🧭</span><div class="card us"><div class="who">Caught by: us</div>
+    The game was too long. We cut it into two parts with a save point in between.</div></div>
+  <div class="catch"><span class="emoji">🎓</span><div class="card"><div class="who">Caught by: teachers and a parent</div>
+    Our teachers and a parent read the science cards, the history facts and the new screen words. A few small questions are still with them. A computer can check spelling. It can't tell if a history fact is true and fair.</div></div>
+  <div class="catch"><span class="emoji">✏️</span><div class="card"><div class="who">Caught before approval</div>
+    The AI drew a fake signature on the campfire sketch. AI copies things like that from pictures it learned from. It was erased before we said yes.</div></div>
+  <div class="catch"><span class="emoji">🔍</span><div class="card"><div class="who">Caught by: AI reviewers and the judge</div>
+    They found a way a saved game could get lost, and buttons that could be pressed at the wrong moment. The judge sorted them. The AI builder fixed the code bugs right away. Questions about story and words came to us to decide.</div></div>
+  <div class="catch"><span class="emoji">🖥️</span><div class="card"><div class="who">Caught by: tests on screen</div>
+    The compass button covered the periodic table's Close button. On a small phone, the secret page's title scrolled off the top. Both were fixed.</div></div>
+  <div class="row" style="margin-top: 6px; align-items: center">
+    <div class="photo" style="width: 2.9in; transform: rotate(-2deg)">
+      <div class="tape" style="top:-10px; left:1in; transform: rotate(-3deg)"></div>
+      <img src="../../art/drawings/k01_campfire_sketch.png" alt="" />
+      <div class="stamp" style="right:-14px; top:22px; transform: rotate(8deg)">APPROVED</div>
+      <div class="cap">Signature erased</div>
+    </div>
+    <div class="col">
+      <p class="quote" style="margin:0 0 6px">Fast is only good if it's right.</p>
+      <p class="small" style="margin:0">Each piece took the AI minutes or hours. Checking, deciding and fixing took most of our time, and that's how it should be.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · Numbers + learning -->
+<section class="page" data-n="8">
+  <h2>By the numbers</h2>
+  <p class="sub">The AI's numbers are big. Ours are the ones that decided.</p>
+  <div class="nums">
+    <div class="card num people"><div class="n">24</div><div class="l">questions decided on our list (4 were brand-new ideas from our team)</div></div>
+    <div class="card num people"><div class="n">3</div><div class="l">grown-up experts who signed off</div></div>
+    <div class="card num people"><div class="n">100+</div><div class="l">pictures made by the AI image tool. We kept the ones that matched our girls.</div></div>
+    <div class="card num"><div class="n">292</div><div class="l">automatic tests, run before every change</div></div>
+    <div class="card num"><div class="n">11+</div><div class="l">AI reviewers and judges looking for problems</div></div>
+    <div class="card num"><div class="n">13,500</div><div class="l">lines of game code (about), written by the AI builder</div></div>
+  </div>
+  <h3 style="margin-top: 12px">What we had to learn 📚</h3>
+  <p class="small">To direct an AI, you have to know your stuff:</p>
+  <div class="row">
+    <div class="card col small"><b>Texas history from 1835</b>, so we could spot when the AI got it wrong.</div>
+    <div class="card col small"><b>Our class chemistry</b>, so we could check the answers.</div>
+  </div>
+  <div class="row" style="margin-top: 12px">
+    <div class="card col small"><b>How to give clear directions</b>, so the AI made what we meant.</div>
+    <div class="card col small"><b>How to say no</b>, and "try again," even when the AI sounded sure.</div>
+  </div>
+  <div class="photo" style="width: 4.6in; margin: 22px auto 0; transform: rotate(-1deg)">
+    <div class="tape" style="top:-10px; left:1.75in; transform: rotate(3deg)"></div>
+    <img src="../../art/scenes/n01_texas_map.png" alt="" style="height: 2.1in; object-fit: cover" />
+    <div class="cap">Our map of 1835 Texas</div>
+  </div>
+</section>
+
+<!-- 9 · Try it yourself -->
+<section class="page" data-n="9">
+  <h2>Try it yourself</h2>
+  <p class="sub">Start small: a quiz, a comic, or a short choose-your-path story. Here's what worked for us.</p>
+  <div class="card">
+    <ul style="margin:0">
+      <li><b>Ask your teacher first</b>, and always say what the AI did.</li>
+      <li><b>Know what you want</b> before you ask.</li>
+      <li><b>Write your rules down</b>, so the AI follows them every time.</li>
+      <li><b>Show, don't just tell:</b> give pictures and examples.</li>
+      <li><b>Make one decision at a time</b>, and keep a list of them.</li>
+      <li><b>Check everything.</b> Then check it again.</li>
+      <li><b>Ask an expert</b> about facts, safety and fairness.</li>
+      <li><b>You have the final say.</b> The AI suggests. You decide.</li>
+    </ul>
+  </div>
+  <h3 style="margin-top: 14px">Words to know 📖</h3>
+  <dl class="gloss" style="margin:0">
+    <div><dt>Orchestrating (directing):</dt> <dd>leading many helpers so they make one thing together.</dd></div>
+    <div><dt>Prompt:</dt> <dd>the directions you give an AI.</dd></div>
+    <div><dt>Rulebook:</dt> <dd>the written rules the game must follow.</dd></div>
+    <div><dt>Test:</dt> <dd>a little program that checks the game still works.</dd></div>
+    <div><dt>Reviewer:</dt> <dd>someone (or some AI) whose job is to find problems.</dd></div>
+    <div><dt>Judge:</dt> <dd>a reviewer who sorts everyone's problems and puts the biggest first.</dd></div>
+  </dl>
+  <div class="photo" style="width: 2.3in; margin: 14px auto 6px; transform: rotate(1.5deg)">
+    <div class="tape" style="top:-10px; left:0.6in; transform: rotate(-3deg)"></div>
+    <img src="../../art/drawings/k01_campfire_sketch.png" alt="" />
+    <div class="cap">A night without running</div>
+  </div>
+  <p class="ending">AI made it fast.<br />People made it right.</p>
+</section>
+
+</body>
+</html>

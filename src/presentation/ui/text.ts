@@ -1,6 +1,14 @@
 // Screen text, copied word for word from docs/script/00_title_select_tutorial.md and 09_journal_and_ui.md.
 import type { CharacterId } from '../../content/schema';
 
+/** The companion guide viewer (owner's request, 7 Dec 2026). */
+export const GUIDE = {
+  heading: 'How we made this game',
+  save: '📄 Save the PDF',
+  pageAlt: (n: number, of: number) => `Guide page ${n} of ${of}`,
+  pageNum: (n: number, of: number) => `Page ${n} of ${of}`,
+};
+
 export const TITLE = {
   logo: 'TEXAS: FRACTURED TIME',
   tagline: 'Witness history. Stay hidden. Find your way home.',
@@ -22,6 +30,7 @@ export const TITLE = {
   offlineDownloading: (pct: number) => `Still downloading the story… ${pct}%`,
   offlineRetry: 'Try again', // written by the builder (D8)
   aboutLabel: 'About this game',
+  guide: '📖 How we made this game', // owner's request, 7 Dec 2026
   about: 'Nimitz 7th Grade PBL by Ana Sophia Guerra, Jude Saafan, and Grace Kerr', // requested by the owner, 3 Dec 2026
 };
 

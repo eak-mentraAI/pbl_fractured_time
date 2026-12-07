@@ -4,6 +4,7 @@ import { useRef, useState } from 'preact/hooks';
 import { CHARACTERS, type CharacterId, type ContentPack } from '../../content/schema';
 import { AssetImg, Glyph, HelpButton, HelpText } from './common';
 import { useLayer } from './focus';
+import { GuideViewer } from './Guide';
 import { Modal } from './Overlays';
 import type { UiActions, UiModel } from './model';
 import { CONFIRM, MODE, PANELS, SELECT, SETTING_HELP, SKIP_TUTORIAL, SYSTEM, TITLE } from './text';
@@ -15,6 +16,7 @@ export function Title({ m, a }: P) {
   const s = m.profile.settings;
   const endings = new Set(m.profile.endingsSeen).size;
   const [about, setAbout] = useState(false);
+  const [guide, setGuide] = useState(false);
   // Which "?" explanation is open on the title (B / Esc closes it).
   const [help, setHelp] = useState<string | null>(null);
   const toggleHelp = (id: string) => setHelp((cur) => (cur === id ? null : id));
@@ -22,10 +24,18 @@ export function Title({ m, a }: P) {
   return (
     <div class="screen title-screen" ref={ref} data-testid="title">
       {about && (
-        <Modal m={m} z={10} title={TITLE.aboutLabel} onClose={() => setAbout(false)} testid="about" class="about-modal">
+        <Modal
+          m={m}
+          z={10}
+          title={TITLE.aboutLabel}
+          onClose={() => setAbout(false)}
+          testid="about"
+          class="about-modal"
+        >
           <p class="about-text">{TITLE.about}</p>
         </Modal>
       )}
+      {guide && <GuideViewer m={m} onClose={() => setGuide(false)} />}
       <div class="title-logo">
         <h1 class="logo">{TITLE.logo}</h1>
         <p class="tagline">{TITLE.tagline}</p>
@@ -47,7 +57,13 @@ export function Title({ m, a }: P) {
         </button>
         <div class="toggle-row" role="group" aria-label={TITLE.timers}>
           <span class="toggle-label">{TITLE.timers}:</span>
-          <HelpButton label={TITLE.timers} open={help === 'help-timers'} onToggle={() => toggleHelp('help-timers')} controls="help-timers-text" testid="help-timers" />
+          <HelpButton
+            label={TITLE.timers}
+            open={help === 'help-timers'}
+            onToggle={() => toggleHelp('help-timers')}
+            controls="help-timers-text"
+            testid="help-timers"
+          />
           <span class="toggle-segs">
             <button
               class={`seg${s.timerPreset === 'normal' ? ' on' : ''}`}
@@ -70,7 +86,13 @@ export function Title({ m, a }: P) {
         <HelpText id="help-timers-text" text={SETTING_HELP.timers} open={help === 'help-timers'} />
         <div class="toggle-row" role="group" aria-label={TITLE.classroom}>
           <span class="toggle-label">{TITLE.classroom}:</span>
-          <HelpButton label={TITLE.classroom} open={help === 'help-classroom'} onToggle={() => toggleHelp('help-classroom')} controls="help-classroom-text" testid="help-classroom" />
+          <HelpButton
+            label={TITLE.classroom}
+            open={help === 'help-classroom'}
+            onToggle={() => toggleHelp('help-classroom')}
+            controls="help-classroom-text"
+            testid="help-classroom"
+          />
           <span class="toggle-segs">
             <button
               class={`seg${s.classroomMode ? ' on' : ''}`}
@@ -101,11 +123,24 @@ export function Title({ m, a }: P) {
         </p>
       </div>
       <div class="title-foot">
-        <button class="info-btn" aria-label={TITLE.aboutLabel} title={TITLE.aboutLabel} data-testid="title-info" onClick={() => setAbout(true)}>
-          <span class="info-dot" aria-hidden="true">i</span>
+        <button
+          class="info-btn"
+          aria-label={TITLE.aboutLabel}
+          title={TITLE.aboutLabel}
+          data-testid="title-info"
+          onClick={() => setAbout(true)}
+        >
+          <span class="info-dot" aria-hidden="true">
+            i
+          </span>
+        </button>
+        <button class="guide-link" data-testid="title-guide" onClick={() => setGuide(true)}>
+          {TITLE.guide}
         </button>
         {!m.gamepadConnected && (
-          <span class="controller-prompt">🎮 {m.glyphs === 'touch' || m.glyphs === 'keyboard' ? TITLE.controllerOptional : TITLE.controller}</span>
+          <span class="controller-prompt">
+            🎮 {m.glyphs === 'touch' || m.glyphs === 'keyboard' ? TITLE.controllerOptional : TITLE.controller}
+          </span>
         )}
         <OfflineBadge m={m} />
       </div>
@@ -115,7 +150,12 @@ export function Title({ m, a }: P) {
 
 function OfflineBadge({ m }: { m: UiModel }) {
   const o = m.offline;
-  if (o.state === 'ready') return <span class="offline-badge ready" data-testid="offline-badge">{TITLE.offlineReady}</span>;
+  if (o.state === 'ready')
+    return (
+      <span class="offline-badge ready" data-testid="offline-badge">
+        {TITLE.offlineReady}
+      </span>
+    );
   if (o.state === 'downloading')
     return (
       <span class="offline-badge" data-testid="offline-badge">
@@ -124,7 +164,13 @@ function OfflineBadge({ m }: { m: UiModel }) {
     );
   if (o.state === 'error' && o.retry)
     return (
-      <button type="button" class="offline-badge" data-testid="offline-retry" data-focus onClick={() => o.retry?.()}>
+      <button
+        type="button"
+        class="offline-badge"
+        data-testid="offline-retry"
+        data-focus
+        onClick={() => o.retry?.()}
+      >
         {TITLE.offlineDownloading(Math.round((o.progress ?? 0) * 100))} · {TITLE.offlineRetry}
       </button>
     );
@@ -138,7 +184,12 @@ export function ModePick({ m, a }: P) {
     <div class="screen center-screen" ref={ref}>
       <div class="paper-panel mode-panel">
         <h2 class="display">{MODE.heading}</h2>
-        <button class="menu-btn big" data-testid="mode-story" data-autofocus onClick={() => a.chooseMode('full')}>
+        <button
+          class="menu-btn big"
+          data-testid="mode-story"
+          data-autofocus
+          onClick={() => a.chooseMode('full')}
+        >
           <span class="menu-main">{MODE.story}</span>
           <span class="menu-sub">({MODE.storySub})</span>
         </button>

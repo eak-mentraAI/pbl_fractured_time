@@ -1133,3 +1133,57 @@
 .meter.wide {
   grid-column: 1 / -1;
 }
+
+/* ---------- companion guide (owner's request, 7 Dec 2026) ---------- */
+.guide-link {
+  background: rgba(246, 238, 219, 0.92);
+  border: 1px solid var(--paper-edge);
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  min-height: var(--touch);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  font-weight: 700;
+  color: var(--ink);
+  margin-right: auto;
+}
+.guide-modal {
+  width: min(56rem, 96vw);
+  max-height: 94vh;
+}
+.guide-save {
+  margin: 0 0 0.6rem;
+  text-align: center;
+}
+.guide-save .menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  min-height: var(--touch);
+  padding: 0.3rem 1.2rem;
+}
+.guide-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+.guide-page {
+  display: block;
+  width: min(100%, 44rem);
+  height: auto;
+  box-shadow: 0 3px 12px rgba(43, 29, 14, 0.3);
+}
+.guide-fig {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  width: 100%;
+}
+.guide-num {
+  font-size: var(--fs-small);
+  color: var(--ink-soft);
+}

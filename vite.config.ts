@@ -47,7 +47,7 @@ export default defineConfig({
         rollupFormat: 'iife',
         // woff2 only: every browser that can install this app reads woff2, so the .woff
         // fallbacks Vite also emits are never requested and are left out of the download.
-        globPatterns: ['**/*.{js,css,html,woff2,webmanifest}', 'icons/*.png', 'assets/**/*.{webp,png,json}'],
+        globPatterns: ['**/*.{js,css,html,woff2,webmanifest}', 'icons/*.png', 'assets/**/*.{webp,png,json}', 'guide/*.{webp,pdf}'],
         globIgnores: ['dev/**'],
         dontCacheBustURLsMatching: HASHED_URL,
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
